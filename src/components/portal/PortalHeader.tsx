@@ -16,7 +16,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuthSession } from "@/hooks/use-auth-session";
-import { supabase } from "@/integrations/supabase/client";
+import { signOutUser } from "@/lib/firebase-auth";
 import { isAdminQueryOptions } from "@/lib/captain-requests";
 
 export const PORTAL_NAV = [
@@ -147,7 +147,7 @@ function ProfileMenu() {
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await signOutUser();
     navigate({ to: "/", replace: true });
   }
 

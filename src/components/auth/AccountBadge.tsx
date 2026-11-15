@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, UserRound } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { signOutUser } from "@/lib/firebase-auth";
 
 /** Discreet signed-in identity for the header, with a sign-out action. */
 export function AccountBadge({ email }: { email: string }) {
@@ -11,7 +11,7 @@ export function AccountBadge({ email }: { email: string }) {
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await signOutUser();
     navigate({ to: "/", replace: true });
   }
 

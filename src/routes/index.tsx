@@ -6,7 +6,8 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { Button } from "@/components/ui/button";
 import { useAuthSession } from "@/hooks/use-auth-session";
-import { supabase } from "@/integrations/supabase/client";
+import { sendEmailVerification, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { fbAuth } from "@/integrations/firebase/client";
 import { translateAuthError, validateEmail } from "@/lib/auth-validation";
 
 export const Route = createFileRoute("/")({
@@ -52,15 +53,22 @@ function LoginPage() {
     if (validateEmail(email) || !password || submitting) return;
     setSubmitting(true);
     setFormError("");
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    setSubmitting(false);
-    if (error) {
+    try {
+      const auth = fbAuth();
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (!cred.user.emailVerified) {
+        await sendEmailVerification(cred.user).catch(() => {});
+        await signOut(auth);
+        setSubmitting(false);
+        setFormError("Confirme seu e-mail pelo link enviado antes de entrar. Reenviamos o link.");
+        return;
+      }
+    } catch (error) {
+      setSubmitting(false);
       setFormError(translateAuthError(error));
       return;
     }
+    setSubmitting(false);
     navigate({ to: "/minha-equipe", replace: true });
   }
 

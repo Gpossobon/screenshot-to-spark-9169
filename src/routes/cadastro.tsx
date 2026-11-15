@@ -7,7 +7,8 @@ import { FormAlert } from "@/components/auth/FormAlert";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { Button } from "@/components/ui/button";
 import { useAuthSession } from "@/hooks/use-auth-session";
-import { supabase } from "@/integrations/supabase/client";
+import { createUserWithEmailAndPassword, sendEmailVerification, signOut, updateProfile } from "firebase/auth";
+import { fbAuth } from "@/integrations/firebase/client";
 import {
   isPasswordValid,
   translateAuthError,
@@ -70,27 +71,18 @@ function SignupPage() {
     setSubmitting(true);
     setFormError("");
     const email = form.email.trim();
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password: form.password,
-      options: {
-        emailRedirectTo: window.location.origin,
-        data: { full_name: form.name.trim() },
-      },
-    });
-    setSubmitting(false);
-    if (error) {
+    try {
+      const auth = fbAuth();
+      const cred = await createUserWithEmailAndPassword(auth, email, form.password);
+      await updateProfile(cred.user, { displayName: form.name.trim() });
+      await sendEmailVerification(cred.user, { url: window.location.origin });
+      await signOut(auth);
+    } catch (error) {
+      setSubmitting(false);
       setFormError(translateAuthError(error));
       return;
     }
-    if (data.user && data.user.identities?.length === 0) {
-      setFormError("Já existe uma conta com este e-mail. Tente entrar ou recuperar sua senha.");
-      return;
-    }
-    if (data.session) {
-      navigate({ to: "/minha-equipe", replace: true });
-      return;
-    }
+    setSubmitting(false);
     setSentTo(email);
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkPassword, isPasswordValid, validateEmail } from "./auth-validation";
+import { checkPassword, isPasswordValid, translateAuthError as tr, validateEmail } from "./auth-validation";
 
 describe("password rules", () => {
   it("requires at least 7 characters", () => {
@@ -27,5 +27,15 @@ describe("email validation", () => {
 
   it("accepts a valid address", () => {
     expect(validateEmail("piloto@exemplo.com")).toBeNull();
+  });
+});
+
+
+describe("Firebase auth errors", () => {
+  it("translates wrong credentials", () => {
+    expect(tr(new Error("Firebase: Error (auth/invalid-credential)."))).toBe("E-mail ou senha incorretos.");
+  });
+  it("translates duplicate e-mail", () => {
+    expect(tr(new Error("Firebase: Error (auth/email-already-in-use)."))).toBe("Já existe uma conta com este e-mail.");
   });
 });

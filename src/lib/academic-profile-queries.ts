@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { doc, getDoc, setDoc } from "firebase/firestore";
+import { anyData } from "@/lib/firebase-auth";
 import { fbDb } from "@/integrations/firebase/client";
 import type { AcademicProfileInput } from "./academic-profile";
 
@@ -14,7 +15,7 @@ export const academicProfileQueryOptions = (userId: string) =>
     queryFn: async (): Promise<AcademicProfileRow | null> => {
       const snap = await getDoc(doc(fbDb(), "profiles", userId));
       if (!snap.exists()) return null;
-      const d = snap.data();
+      const d = anyData(snap);
       return { full_name: d.full_name ?? "", ra: d.ra ?? "", campus: d.campus ?? "", turma: d.turma ?? "" };
     },
   });

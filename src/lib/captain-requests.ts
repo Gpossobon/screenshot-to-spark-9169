@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import { anyData } from "@/lib/firebase-auth";
 import { fbAuth, fbDb } from "@/integrations/firebase/client";
 
 export type CaptainStatus = "pending" | "approved" | "rejected" | null;
@@ -22,7 +23,7 @@ export const myCaptainStatusQueryOptions = (userId: string) =>
     queryKey: myCaptainStatusKey(userId),
     queryFn: async (): Promise<CaptainStatus> => {
       const snap = await getDoc(doc(fbDb(), "captainRequests", userId));
-      return snap.exists() ? ((snap.data().status as CaptainStatus) ?? null) : null;
+      return snap.exists() ? ((anyData(snap).status as CaptainStatus) ?? null) : null;
     },
   });
 
@@ -32,14 +33,14 @@ export async function setCaptainRequest(wants: boolean): Promise<CaptainStatus> 
   if (!user) throw new Error("NOT_AUTHENTICATED");
   const ref = doc(fbDb(), "captainRequests", user.uid);
   const current = await getDoc(ref);
-  const status = current.exists() ? (current.data().status as CaptainStatus) : null;
+  const status = current.exists() ? (anyData(current).status as CaptainStatus) : null;
   if (status === "approved") return status;
   if (!wants) {
     if (current.exists()) await deleteDoc(ref);
     return null;
   }
   if (status === "pending") return status;
-  const profile = (await getDoc(doc(fbDb(), "profiles", user.uid))).data() ?? {};
+  const profile = anyData(await getDoc(doc(fbDb(), "profiles", user.uid)));
   await setDoc(ref, {
     status: "pending",
     email: user.email ?? "",
@@ -80,7 +81,7 @@ export const captainRequestsQueryOptions = () =>
     queryFn: async (): Promise<CaptainRequestRow[]> => {
       const snap = await getDocs(collection(fbDb(), "captainRequests"));
       return snap.docs
-        .map((d) => ({ user_id: d.id, ...(d.data() as Omit<CaptainRequestRow, "user_id">) }))
+        .map((d) => ({ user_id: d.id, ...(anyData(d) as Omit<CaptainRequestRow, "user_id">) }))
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
     },
   });

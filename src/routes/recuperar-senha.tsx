@@ -5,7 +5,8 @@ import { AuthField } from "@/components/auth/AuthField";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { fbAuth } from "@/integrations/firebase/client";
 import { translateAuthError, validateEmail } from "@/lib/auth-validation";
 
 export const Route = createFileRoute("/recuperar-senha")({
@@ -44,9 +45,13 @@ function RecoverPage() {
     setSubmitting(true);
     setFormError("");
     setSent(false);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    let error: unknown = null;
+    try {
+      await sendPasswordResetEmail(fbAuth(), email.trim(), { url: `${window.location.origin}/` });
+    } catch (e) {
+      // Don't reveal whether an account exists.
+      if (!String((e as Error)?.message).includes("user-not-found")) error = e;
+    }
     setSubmitting(false);
     if (error) {
       setFormError(translateAuthError(error));

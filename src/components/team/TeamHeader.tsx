@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { supabase } from "@/integrations/supabase/client";
+import { signOutUser } from "@/lib/firebase-auth";
 
 /** Header used only by the "Minha Equipe" page. */
 export function TeamHeader() {
@@ -25,7 +25,7 @@ export function TeamHeader() {
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await signOutUser();
     navigate({ to: "/", replace: true });
   }
 

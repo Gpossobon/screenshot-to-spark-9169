@@ -4,7 +4,7 @@ import { fbAuth } from "@/integrations/firebase/client";
 export type AppUser = {
   id: string;
   email: string;
-  user_metadata: { full_name?: string; name?: string };
+  user_metadata: { full_name?: string | undefined; name?: string | undefined };
 };
 export type AppSession = { user: AppUser };
 
@@ -24,3 +24,7 @@ export async function signOutUser() {
   const { signOut } = await import("firebase/auth");
   await signOut(fbAuth());
 }
+
+/** Firestore documents are untyped; read fields loosely. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const anyData = (s: { data(): unknown }): any => s.data() ?? {};

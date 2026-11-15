@@ -58,6 +58,17 @@ export function translateAuthError(error: unknown): string {
       : String(error ?? "");
   const m = message.toLowerCase();
 
+  if (m.includes("auth/invalid-credential") || m.includes("auth/wrong-password") || m.includes("auth/user-not-found"))
+    return "E-mail ou senha incorretos.";
+  if (m.includes("auth/email-already-in-use")) return "Já existe uma conta com este e-mail.";
+  if (m.includes("auth/too-many-requests"))
+    return "Muitas tentativas em pouco tempo. Aguarde alguns instantes e tente novamente.";
+  if (m.includes("auth/weak-password"))
+    return `A senha precisa ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`;
+  if (m.includes("auth/expired-action-code") || m.includes("auth/invalid-action-code"))
+    return "Este link expirou ou já foi usado. Solicite um novo.";
+  if (m.includes("auth/operation-not-allowed"))
+    return "O login por e-mail ainda não está ativado no sistema.";
   if (m.includes("invalid login credentials")) return "E-mail ou senha incorretos.";
   if (m.includes("email not confirmed"))
     return "Confirme seu e-mail pelo link enviado antes de entrar.";

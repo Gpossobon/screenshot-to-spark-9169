@@ -5,7 +5,7 @@ import mascot from "@/assets/mouse-racetrap-mascote.png.asset.json";
 import { AuthHeader } from "@/components/auth/AuthLayout";
 import { InstitutionalFooter } from "@/components/auth/InstitutionalFooter";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { signOutUser } from "@/lib/firebase-auth";
 import { isAcademicProfileComplete } from "@/lib/academic-profile";
 import { academicProfileQueryOptions } from "@/lib/academic-profile-queries";
 
@@ -42,7 +42,7 @@ function DashboardPage() {
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await signOutUser();
     navigate({ to: "/", replace: true });
   }
 

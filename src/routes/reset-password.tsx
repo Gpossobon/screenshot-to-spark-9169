@@ -6,7 +6,8 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
+import { fbAuth } from "@/integrations/firebase/client";
 import { isPasswordValid, translateAuthError } from "@/lib/auth-validation";
 
 export const Route = createFileRoute("/reset-password")({
@@ -32,23 +33,18 @@ function ResetPasswordPage() {
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [oobCode, setOobCode] = useState("");
 
   useEffect(() => {
-    const isRecovery = window.location.hash.includes("type=recovery");
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || session) setReady("ok");
-    });
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setReady("ok");
-      else if (!isRecovery) setReady("invalid");
-    });
-    const timer = window.setTimeout(() => {
-      setReady((r) => (r === "checking" ? "invalid" : r));
-    }, 4000);
-    return () => {
-      data.subscription.unsubscribe();
-      window.clearTimeout(timer);
-    };
+    const code = new URLSearchParams(window.location.search).get("oobCode");
+    if (!code) {
+      setReady("invalid");
+      return;
+    }
+    setOobCode(code);
+    verifyPasswordResetCode(fbAuth(), code)
+      .then(() => setReady("ok"))
+      .catch(() => setReady("invalid"));
   }, []);
 
   const passwordOk = isPasswordValid(password);
@@ -65,13 +61,15 @@ function ResetPasswordPage() {
     if (!valid || submitting) return;
     setSubmitting(true);
     setFormError("");
-    const { error } = await supabase.auth.updateUser({ password });
-    setSubmitting(false);
-    if (error) {
+    try {
+      await confirmPasswordReset(fbAuth(), oobCode, password);
+    } catch (error) {
+      setSubmitting(false);
       setFormError(translateAuthError(error));
       return;
     }
-    navigate({ to: "/minha-equipe", replace: true });
+    setSubmitting(false);
+    navigate({ to: "/", replace: true });
   }
 
   return (
