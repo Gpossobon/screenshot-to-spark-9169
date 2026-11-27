@@ -25,6 +25,7 @@ import { Route as AuthenticatedMinhaEquipeRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as EquipesIndexRouteImport } from './routes/equipes.index'
 import { Route as EquipesSlugRouteImport } from './routes/equipes.$slug'
+import { Route as ApiMtSplatRouteImport } from './routes/api/mt/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -107,6 +108,11 @@ const EquipesSlugRoute = EquipesSlugRouteImport.update({
   path: '/equipes/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMtSplatRoute = ApiMtSplatRouteImport.update({
+  id: '/api/mt/$',
+  path: '/api/mt/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
   '/equipes/': typeof EquipesIndexRoute
+  '/api/mt/$': typeof ApiMtSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
   '/equipes': typeof EquipesIndexRoute
+  '/api/mt/$': typeof ApiMtSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
   '/equipes/': typeof EquipesIndexRoute
+  '/api/mt/$': typeof ApiMtSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/equipes/$slug'
     | '/equipes/'
+    | '/api/mt/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -196,6 +206,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/equipes/$slug'
     | '/equipes'
+    | '/api/mt/$'
   id:
     | '__root__'
     | '/'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/_authenticated/painel'
     | '/equipes/$slug'
     | '/equipes/'
+    | '/api/mt/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -229,6 +241,7 @@ export interface RootRouteChildren {
   ResultadosRoute: typeof ResultadosRoute
   EquipesSlugRoute: typeof EquipesSlugRoute
   EquipesIndexRoute: typeof EquipesIndexRoute
+  ApiMtSplatRoute: typeof ApiMtSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -345,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EquipesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mt/$': {
+      id: '/api/mt/$'
+      path: '/api/mt/$'
+      fullPath: '/api/mt/$'
+      preLoaderRoute: typeof ApiMtSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -378,6 +398,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResultadosRoute: ResultadosRoute,
   EquipesSlugRoute: EquipesSlugRoute,
   EquipesIndexRoute: EquipesIndexRoute,
+  ApiMtSplatRoute: ApiMtSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
