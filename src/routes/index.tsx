@@ -9,6 +9,7 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 import { sendEmailVerification, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { fbAuth } from "@/integrations/firebase/client";
 import { translateAuthError, validateEmail } from "@/lib/auth-validation";
+import { apiLogin } from "@/lib/api-client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -53,6 +54,18 @@ function LoginPage() {
     if (validateEmail(email) || !password || submitting) return;
     setSubmitting(true);
     setFormError("");
+    try {
+      await apiLogin(email.trim(), password);
+    } catch (error) {
+      setSubmitting(false);
+      const msg = error instanceof Error ? error.message : "";
+      setFormError(
+        ["api-login-400", "api-login-401", "api-login-403"].includes(msg)
+          ? "E-mail ou senha incorretos."
+          : "Não foi possível entrar agora. Tente novamente.",
+      );
+      return;
+    }
     try {
       const auth = fbAuth();
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
