@@ -191,3 +191,49 @@ export function formatPublishedAt(iso: string) {
     new Date(`${iso}T12:00:00Z`),
   );
 }
+
+type RawTeam = Record<string, unknown>;
+const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+const personName = (v: unknown) =>
+  typeof v === "string" ? v : v && typeof v === "object" ? str((v as RawTeam)["nome"] ?? (v as RawTeam)["name"]) : "";
+
+/** Maps one team from GET /equipes, accepting Portuguese or English field names. */
+export function mapApiTeam(raw: RawTeam, index: number): Team {
+  const name = str(raw["nome"] ?? raw["name"]) || `Equipe ${index + 1}`;
+  const rawMembers = (raw["integrantes"] ?? raw["membros"] ?? raw["members"]) as unknown;
+  const members = Array.isArray(rawMembers) ? rawMembers.map(personName).filter(Boolean) : [];
+  const tones: EmblemTone[] = ["brand", "ink", "steel"];
+  return {
+    slug: str(raw["slug"] ?? raw["id"]) || name.toLowerCase().replace(/\s+/g, "-"),
+    name,
+    abbreviation: str(raw["sigla"] ?? raw["abbreviation"]) || name.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase(),
+    tone: tones[index % tones.length]!,
+    logoUrl: str(raw["logoUrl"] ?? raw["logo"]) || null,
+    captain: personName(raw["capitao"] ?? raw["captain"]),
+    members,
+    course: str(raw["curso"] ?? raw["course"]),
+  };
+}
+
+/** Browser-only: GET /equipes with the stored session (cookie + X-CSRF-Token). */
+export const apiTeamsQueryOptions = () =>
+  queryOptions({
+    queryKey: ["api", "equipes"],
+    queryFn: async (): Promise<Team[]> => {
+      const { apiFetch } = await import("./api-client");
+      const res = await apiFetch("/equipes");
+      if (res.status === 401) throw new Error("UNAUTHENTICATED");
+      if (!res.ok) throw new Error(`api-equipes-${res.status}`);
+      const payload = (await res.json()) as unknown;
+      const p = payload as RawTeam;
+      const list = Array.isArray(payload)
+        ? payload
+        : Array.isArray(p["data"])
+          ? p["data"]
+          : Array.isArray((p["data"] as RawTeam | undefined)?.["equipes"])
+            ? ((p["data"] as RawTeam)["equipes"] as unknown[])
+            : [];
+      return (list as RawTeam[]).map(mapApiTeam);
+    },
+    retry: false,
+  });
