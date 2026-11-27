@@ -215,25 +215,61 @@ export function mapApiTeam(raw: RawTeam, index: number): Team {
   };
 }
 
+/** Page size asked of the API; the loop keeps going whatever the API returns. */
+const TEAMS_PAGE_SIZE = 100;
+/** Safety cap so a misbehaving API cannot make the browser loop forever. */
+const TEAMS_MAX_PAGES = 100;
+
+/** Picks the team list out of a /equipes response, whatever wrapper it uses. */
+export function extractTeamList(payload: unknown): RawTeam[] {
+  const p = payload as RawTeam;
+  if (Array.isArray(payload)) return payload as RawTeam[];
+  if (Array.isArray(p["data"])) return p["data"] as RawTeam[];
+  const inner = p["data"] as RawTeam | undefined;
+  if (inner && Array.isArray(inner["equipes"])) return inner["equipes"] as RawTeam[];
+  if (Array.isArray(p["equipes"])) return p["equipes"] as RawTeam[];
+  return [];
+}
+
+/**
+ * Loads every team the API offers: keeps requesting pages until one adds
+ * nothing new. APIs that ignore the page params answer with the same list, so
+ * the loop stops right after the first repeat.
+ */
+export async function loadAllTeams(fetchPage: (page: number) => Promise<unknown>): Promise<Team[]> {
+  const seen = new Map<string, Team>();
+  for (let page = 1; page <= TEAMS_MAX_PAGES; page++) {
+    const list = extractTeamList(await fetchPage(page)).map(mapApiTeam);
+    let added = 0;
+    for (const team of list) {
+      if (!seen.has(team.slug)) {
+        seen.set(team.slug, team);
+        added++;
+      }
+    }
+    if (list.length === 0 || added === 0) break;
+  }
+  return [...seen.values()];
+}
+
 /** Browser-only: GET /equipes with the stored session (cookie + X-CSRF-Token). */
 export const apiTeamsQueryOptions = () =>
   queryOptions({
     queryKey: ["api", "equipes"],
     queryFn: async (): Promise<Team[]> => {
       const { apiFetch } = await import("./api-client");
-      const res = await apiFetch("/equipes");
-      if (res.status === 401) throw new Error("UNAUTHENTICATED");
-      if (!res.ok) throw new Error(`api-equipes-${res.status}`);
-      const payload = (await res.json()) as unknown;
-      const p = payload as RawTeam;
-      const list = Array.isArray(payload)
-        ? payload
-        : Array.isArray(p["data"])
-          ? p["data"]
-          : Array.isArray((p["data"] as RawTeam | undefined)?.["equipes"])
-            ? ((p["data"] as RawTeam)["equipes"] as unknown[])
-            : [];
-      return (list as RawTeam[]).map(mapApiTeam);
+      return loadAllTeams(async (page) => {
+        const params = new URLSearchParams({
+          limite: String(TEAMS_PAGE_SIZE),
+          limit: String(TEAMS_PAGE_SIZE),
+          page: String(page),
+          pagina: String(page),
+        });
+        const res = await apiFetch(`/equipes?${params.toString()}`);
+        if (res.status === 401) throw new Error("UNAUTHENTICATED");
+        if (!res.ok) throw new Error(`api-equipes-${res.status}`);
+        return (await res.json()) as unknown;
+      });
     },
     retry: false,
   });
