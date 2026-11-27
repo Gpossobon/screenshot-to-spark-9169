@@ -199,26 +199,23 @@ const personName = (v: unknown) =>
 
 /** Maps one team from GET /equipes, accepting Portuguese or English field names. */
 export function mapApiTeam(raw: RawTeam, index: number): Team {
-  const name = str(raw["nome"] ?? raw["name"]) || `Equipe ${index + 1}`;
-  const rawMembers = (raw["integrantes"] ?? raw["membros"] ?? raw["members"]) as unknown;
-  const members = Array.isArray(rawMembers) ? rawMembers.map(personName).filter(Boolean) : [];
+  // Some stored documents have accidental whitespace in keys and values.
+  const fields = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key.trim(), value]));
+  const name = str(fields["nome"] ?? fields["name"]).trim() || `Equipe ${index + 1}`;
+  const rawMembers = (fields["integrantes"] ?? fields["membros"] ?? fields["members"]) as unknown;
+  const members = Array.isArray(rawMembers) ? rawMembers.map(personName).map((member) => member.trim()).filter(Boolean) : [];
   const tones: EmblemTone[] = ["brand", "ink", "steel"];
   return {
-    slug: str(raw["slug"] ?? raw["id"]) || name.toLowerCase().replace(/\s+/g, "-"),
+    slug: str(fields["slug"] ?? fields["id"]).trim() || name.toLowerCase().replace(/\s+/g, "-"),
     name,
-    abbreviation: str(raw["sigla"] ?? raw["abbreviation"]) || name.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase(),
+    abbreviation: str(fields["sigla"] ?? fields["abbreviation"]) || name.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase(),
     tone: tones[index % tones.length]!,
-    logoUrl: str(raw["logoUrl"] ?? raw["logo"]) || null,
-    captain: personName(raw["capitao"] ?? raw["captain"]),
+    logoUrl: str(fields["logoUrl"] ?? fields["logotipoUrl"] ?? fields["logo"]) || null,
+    captain: personName(fields["capitao"] ?? fields["captain"]).trim(),
     members,
-    course: str(raw["curso"] ?? raw["course"]),
+    course: str(fields["curso"] ?? fields["course"] ?? fields["ies"]),
   };
 }
-
-/** Page size asked of the API; the loop keeps going whatever the API returns. */
-const TEAMS_PAGE_SIZE = 100;
-/** Safety cap so a misbehaving API cannot make the browser loop forever. */
-const TEAMS_MAX_PAGES = 100;
 
 /** Picks the team list out of a /equipes response, whatever wrapper it uses. */
 export function extractTeamList(payload: unknown): RawTeam[] {
@@ -232,44 +229,19 @@ export function extractTeamList(payload: unknown): RawTeam[] {
 }
 
 /**
- * Loads every team the API offers: keeps requesting pages until one adds
- * nothing new. APIs that ignore the page params answer with the same list, so
- * the loop stops right after the first repeat.
+ * Browser-only: GET /equipes with the stored session (cookie + X-CSRF-Token).
+ * The API contract defines this as one unpaginated request returning all teams.
  */
-export async function loadAllTeams(fetchPage: (page: number) => Promise<unknown>): Promise<Team[]> {
-  const seen = new Map<string, Team>();
-  for (let page = 1; page <= TEAMS_MAX_PAGES; page++) {
-    const list = extractTeamList(await fetchPage(page)).map(mapApiTeam);
-    let added = 0;
-    for (const team of list) {
-      if (!seen.has(team.slug)) {
-        seen.set(team.slug, team);
-        added++;
-      }
-    }
-    if (list.length === 0 || added === 0) break;
-  }
-  return [...seen.values()];
-}
-
-/** Browser-only: GET /equipes with the stored session (cookie + X-CSRF-Token). */
 export const apiTeamsQueryOptions = () =>
   queryOptions({
     queryKey: ["api", "equipes"],
     queryFn: async (): Promise<Team[]> => {
       const { apiFetch } = await import("./api-client");
-      return loadAllTeams(async (page) => {
-        const params = new URLSearchParams({
-          limite: String(TEAMS_PAGE_SIZE),
-          limit: String(TEAMS_PAGE_SIZE),
-          page: String(page),
-          pagina: String(page),
-        });
-        const res = await apiFetch(`/equipes?${params.toString()}`);
-        if (res.status === 401) throw new Error("UNAUTHENTICATED");
-        if (!res.ok) throw new Error(`api-equipes-${res.status}`);
-        return (await res.json()) as unknown;
-      });
+      const res = await apiFetch("/equipes");
+      if (res.status === 401) throw new Error("UNAUTHENTICATED");
+      if (!res.ok) throw new Error(`api-equipes-${res.status}`);
+      const payload = (await res.json()) as unknown;
+      return extractTeamList(payload).map(mapApiTeam);
     },
     retry: false,
   });

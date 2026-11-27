@@ -1,38 +1,23 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, Crown, GraduationCap, Users } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft, Crown, GraduationCap, Loader2, Users } from "lucide-react";
+import type { ReactNode } from "react";
 import { DemoNotice, PortalLayout, PortalSection } from "@/components/portal/PortalLayout";
 import { TeamEmblem } from "@/components/portal/TeamEmblem";
-import { portalQueries, standingsFrom } from "@/lib/portal-content";
+import {
+  apiTeamsQueryOptions,
+  portalQueries,
+  standingsFrom,
+  type Sourced,
+  type Team,
+} from "@/lib/portal-content";
+import { portalHead } from "@/lib/portal-head";
+import type { Race } from "@/lib/portal-rules";
 
 export const Route = createFileRoute("/equipes/$slug")({
-  loader: async ({ context: { queryClient }, params }) => {
-    const [teams] = await Promise.all([
-      queryClient.ensureQueryData(portalQueries.teams()),
-      queryClient.ensureQueryData(portalQueries.races()),
-    ]);
-    const team = teams.items.find((t) => t.slug === params.slug);
-    if (!team) throw notFound();
-    return { name: team.name, course: team.course };
-  },
-  head: ({ loaderData }) => {
-    if (!loaderData) {
-      return { meta: [{ title: "Equipe não encontrada | MouseTrap Car Race" }, { name: "robots", content: "noindex" }] };
-    }
-    const title = `${loaderData.name} | Equipes | MouseTrap Car Race`;
-    const description = `Integrantes, capitão e desempenho da equipe ${loaderData.name} (${loaderData.course}) na MouseTrap Car Race.`;
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary_large_image" },
-      ],
-    };
-  },
-  notFoundComponent: TeamNotFound,
+  head: () =>
+    portalHead("Detalhes da equipe", "Integrantes, capitão e desempenho das equipes da MouseTrap Car Race."),
+  loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(portalQueries.races()),
   component: TeamPage,
 });
 
@@ -47,13 +32,14 @@ function BackLink() {
   );
 }
 
-function TeamNotFound() {
+function TeamState({ children }: { children: ReactNode }) {
   return (
     <PortalLayout>
       <PortalSection>
         <BackLink />
-        <h1 className="mt-6 font-headline text-4xl">Equipe não encontrada</h1>
-        <p className="mt-3 text-muted-foreground">Confira o endereço ou volte para a lista de equipes.</p>
+        <div className="mt-6 rounded-lg border border-dashed border-border bg-card px-5 py-10 text-center text-muted-foreground">
+          {children}
+        </div>
       </PortalSection>
     </PortalLayout>
   );
@@ -61,27 +47,70 @@ function TeamNotFound() {
 
 function TeamPage() {
   const { slug } = Route.useParams();
-  const { data: teams } = useSuspenseQuery(portalQueries.teams());
+  // Browser-only: the API needs the visitor's session and CSRF token.
+  const { data: teams, error, isPending } = useQuery(apiTeamsQueryOptions());
   const { data: races } = useSuspenseQuery(portalQueries.races());
-  const team = teams.items.find((t) => t.slug === slug)!;
-  const standing = standingsFrom(teams, races).items.find((r) => r.teamSlug === slug);
+
+  if (isPending) {
+    return (
+      <TeamState>
+        <Loader2 aria-hidden="true" className="mr-2 inline size-4 animate-spin" /> Carregando equipe…
+      </TeamState>
+    );
+  }
+
+  if (error) {
+    return (
+      <TeamState>
+        {error.message === "UNAUTHENTICATED" ? (
+          <>
+            Faça{" "}
+            <Link to="/" className="font-semibold text-primary underline underline-offset-4">
+              login
+            </Link>{" "}
+            para ver a equipe.
+          </>
+        ) : (
+          "Não foi possível carregar a equipe agora. Tente novamente mais tarde."
+        )}
+      </TeamState>
+    );
+  }
+
+  const team = teams.find((item) => item.slug === slug);
+  if (!team) {
+    return (
+      <TeamState>
+        <h1 className="font-headline text-3xl text-foreground">Equipe não encontrada</h1>
+        <p className="mt-3">Confira o endereço ou volte para a lista de equipes.</p>
+      </TeamState>
+    );
+  }
+
+  return <TeamDetails team={team} teams={teams} races={races} />;
+}
+
+function TeamDetails({ team, teams, races }: { team: Team; teams: Team[]; races: Sourced<Race[]> }) {
+  const standing = standingsFrom({ source: "official", items: teams }, races).items.find((r) => r.teamSlug === team.slug);
   const raceResults = races.items
     .filter((r) => r.status === "realizada")
-    .map((race) => ({ race, result: race.results.find((x) => x.teamSlug === slug) }));
+    .map((race) => ({ race, result: race.results.find((x) => x.teamSlug === team.slug) }));
 
   return (
     <PortalLayout>
       <PortalSection>
         <BackLink />
-        {teams.source === "demo" && <DemoNotice className="mt-4" />}
+        {races.source === "demo" && <DemoNotice className="mt-4" />}
 
         <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
           <TeamEmblem team={team} size="lg" />
           <div>
             <h1 className="font-headline text-[clamp(2rem,6vw,3.5rem)]">{team.name}</h1>
-            <p className="mt-2 flex items-center gap-1.5 text-muted-foreground">
-              <GraduationCap aria-hidden="true" className="size-4" /> {team.course}
-            </p>
+            {team.course && (
+              <p className="mt-2 flex items-center gap-1.5 text-muted-foreground">
+                <GraduationCap aria-hidden="true" className="size-4" /> {team.course}
+              </p>
+            )}
           </div>
           {standing && (
             <dl className="flex gap-3 sm:ml-auto">
@@ -108,7 +137,7 @@ function TeamPage() {
                   <span className="font-semibold">{member}</span>
                   {member === team.captain && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">
-                      <Crown aria-hidden="true" className="size-3.5" /> Capitão
+                      <Crown aria-hidden="true" className="size-3" /> Capitão
                     </span>
                   )}
                 </li>
