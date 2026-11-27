@@ -1,14 +1,11 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Lock, Mail } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { AuthField } from "@/components/auth/AuthField";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { Button } from "@/components/ui/button";
-import { useAuthSession } from "@/hooks/use-auth-session";
-import { sendEmailVerification, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { fbAuth } from "@/integrations/firebase/client";
-import { translateAuthError, validateEmail } from "@/lib/auth-validation";
+import { validateEmail } from "@/lib/auth-validation";
 import { apiLogin } from "@/lib/api-client";
 
 export const Route = createFileRoute("/")({
@@ -33,17 +30,13 @@ export const Route = createFileRoute("/")({
 });
 
 function LoginPage() {
-  const navigate = useNavigate();
-  const { session } = useAuthSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [touched, setTouched] = useState({ email: false, password: false });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
-  useEffect(() => {
-    if (session) navigate({ to: "/minha-equipe", replace: true });
-  }, [session, navigate]);
+  const [loginComplete, setLoginComplete] = useState(false);
 
   const emailError = touched.email ? validateEmail(email) : null;
   const passwordError = touched.password && !password ? "Informe sua senha." : null;
@@ -66,23 +59,23 @@ function LoginPage() {
       );
       return;
     }
-    try {
-      const auth = fbAuth();
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      if (!cred.user.emailVerified) {
-        await sendEmailVerification(cred.user).catch(() => {});
-        await signOut(auth);
-        setSubmitting(false);
-        setFormError("Confirme seu e-mail pelo link enviado antes de entrar. Reenviamos o link.");
-        return;
-      }
-    } catch (error) {
-      setSubmitting(false);
-      setFormError(translateAuthError(error));
-      return;
-    }
     setSubmitting(false);
-    navigate({ to: "/minha-equipe", replace: true });
+    setPassword("");
+    setLoginComplete(true);
+  }
+
+  if (loginComplete) {
+    return (
+      <AuthLayout mode="none" title="Login realizado" subtitle="MouseTrap Car Race">
+        <FormAlert tone="success">Seu login foi aceito.</FormAlert>
+        <p className="mt-4 text-sm text-muted-foreground">
+          O acesso às equipes está temporariamente indisponível.
+        </p>
+        <Button asChild variant="race" size="auth" className="mt-6">
+          <Link to="/inicio">Ir para o início</Link>
+        </Button>
+      </AuthLayout>
+    );
   }
 
   return (

@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
-import { anyData } from "@/lib/firebase-auth";
-import { fbAuth, fbDb } from "@/integrations/firebase/client";
+import { anyData, requireCurrentUser } from "@/lib/firebase-auth";
+import { fbDb } from "@/integrations/firebase/client";
 
 export type CaptainStatus = "pending" | "approved" | "rejected" | null;
 
@@ -29,9 +29,8 @@ export const myCaptainStatusQueryOptions = (userId: string) =>
 
 /** Saves the "Você é o capitão?" answer and returns the resulting status. */
 export async function setCaptainRequest(wants: boolean): Promise<CaptainStatus> {
-  const user = fbAuth().currentUser;
-  if (!user) throw new Error("NOT_AUTHENTICATED");
-  const ref = doc(fbDb(), "captainRequests", user.uid);
+  const user = await requireCurrentUser();
+  const ref = doc(fbDb(), "captainRequests", user.id);
   const current = await getDoc(ref);
   const status = current.exists() ? (anyData(current).status as CaptainStatus) : null;
   if (status === "approved") return status;
@@ -40,7 +39,7 @@ export async function setCaptainRequest(wants: boolean): Promise<CaptainStatus> 
     return null;
   }
   if (status === "pending") return status;
-  const profile = anyData(await getDoc(doc(fbDb(), "profiles", user.uid)));
+  const profile = anyData(await getDoc(doc(fbDb(), "profiles", user.id)));
   await setDoc(ref, {
     status: "pending",
     email: user.email ?? "",

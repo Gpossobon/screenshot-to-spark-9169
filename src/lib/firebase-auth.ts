@@ -1,5 +1,4 @@
-import type { User } from "firebase/auth";
-import { fbAuth } from "@/integrations/firebase/client";
+import { setApiToken } from "@/lib/api-client";
 
 export type AppUser = {
   id: string;
@@ -8,21 +7,23 @@ export type AppUser = {
 };
 export type AppSession = { user: AppUser };
 
-export function toAppUser(u: User): AppUser {
-  return { id: u.uid, email: u.email ?? "", user_metadata: { full_name: u.displayName ?? undefined } };
-}
-
-/** Signed-in, e-mail-confirmed user, waiting for Firebase to restore the session. */
+/** No verified identity endpoint is configured. A CSRF token is not a user identity.
+ * Keep private Firestore screens locked rather than inventing a UID or bypassing rules.
+ * This module keeps its old name for compatibility with the paused data screens.
+ */
 export async function getCurrentUser(): Promise<AppUser | null> {
-  const auth = fbAuth();
-  await auth.authStateReady();
-  const u = auth.currentUser;
-  return u && u.emailVerified ? toAppUser(u) : null;
+  return null;
 }
 
+export async function requireCurrentUser(): Promise<AppUser> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("NOT_AUTHENTICATED");
+  return user;
+}
+
+/** Clears local API credentials; remote logout needs the API's logout endpoint. */
 export async function signOutUser() {
-  const { signOut } = await import("firebase/auth");
-  await signOut(fbAuth());
+  setApiToken(null);
 }
 
 /** Firestore documents are untyped; read fields loosely. */

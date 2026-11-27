@@ -10,8 +10,8 @@ import {
   runTransaction,
   where,
 } from "firebase/firestore";
-import { anyData } from "@/lib/firebase-auth";
-import { fbAuth, fbDb } from "@/integrations/firebase/client";
+import { anyData, requireCurrentUser } from "@/lib/firebase-auth";
+import { fbDb } from "@/integrations/firebase/client";
 import { MAX_TEAM_SIZE } from "./team-rules";
 
 export type TeamMember = {
@@ -27,10 +27,9 @@ type StoredMember = Omit<TeamMember, "team_id">;
 
 export const myTeamKey = (userId: string) => ["my-team", userId] as const;
 
-function me() {
-  const u = fbAuth().currentUser;
-  if (!u) throw new Error("NOT_AUTHENTICATED");
-  return u.uid;
+async function me() {
+  const user = await requireCurrentUser();
+  return user.id;
 }
 
 /** Caller's team and members; empty list when the caller has no team. */
@@ -55,6 +54,7 @@ export const participantSearchQueryOptions = (q: string) =>
   queryOptions({
     queryKey: ["participant-search", q] as const,
     queryFn: async (): Promise<ParticipantResult[]> => {
+      const self = await me();
       const term = q.trim().toLowerCase();
       const snap = await getDocs(
         query(
@@ -65,7 +65,6 @@ export const participantSearchQueryOptions = (q: string) =>
           limit(10),
         ),
       );
-      const self = fbAuth().currentUser?.uid;
       return snap.docs
         .filter((d) => d.id !== self)
         .map((d) => ({
@@ -80,7 +79,7 @@ export const participantSearchQueryOptions = (q: string) =>
   });
 
 export async function createMyTeam() {
-  const uid = me();
+  const uid = await me();
   const db = fbDb();
   await runTransaction(db, async (tx) => {
     const profileRef = doc(db, "profiles", uid);
@@ -103,7 +102,7 @@ export async function createMyTeam() {
 }
 
 export async function addTeamMember(userId: string) {
-  const uid = me();
+  const uid = await me();
   const db = fbDb();
   await runTransaction(db, async (tx) => {
     const teamRef = doc(db, "teams", uid);
@@ -130,7 +129,7 @@ export async function addTeamMember(userId: string) {
 }
 
 export async function removeTeamMember(userId: string) {
-  const uid = me();
+  const uid = await me();
   const db = fbDb();
   if (userId === uid) throw new Error("IS_CAPTAIN");
   await runTransaction(db, async (tx) => {

@@ -1,5 +1,4 @@
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
-import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 
 // Web config is public by design; access is controlled by firestore.rules.
@@ -17,5 +16,4 @@ function firebaseApp() {
   app ??= getApps()[0] ?? initializeApp(firebaseConfig);
   return app;
 }
-export const fbAuth = (): Auth => getAuth(firebaseApp());
 export const fbDb = (): Firestore => getFirestore(firebaseApp());
