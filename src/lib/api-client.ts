@@ -33,7 +33,6 @@ export function apiFetch(path: string, init: RequestInit = {}) {
   const token = getApiToken();
   if (token) {
     headers.set("X-CSRF-Token", token);
-    headers.set("Authorization", `Bearer ${token}`);
   }
   return fetch(`${API_BASE}${path}`, { ...init, headers, credentials: "include" });
 }
