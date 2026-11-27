@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Load every team on /equipes using the API's documented pagination — waiting for the endpoint README.
 - [x] Remove Firebase authentication; login uses the external API only, without bypassing private data security.
 - [ ] Restore signup, password recovery and private team pages — blocked: needs API endpoints for verified identity, signup, password recovery and protected data access.
 - [x] "Você é o capitão?" on Complete seu cadastro, pending approval
