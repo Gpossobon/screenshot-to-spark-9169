@@ -21,6 +21,7 @@ import {
 } from "@/lib/academic-profile-queries";
 
 export const Route = createFileRoute("/_authenticated/completar-cadastro")({
+  validateSearch: (search: Record<string, unknown>) => ({ nome: typeof search["nome"] === "string" ? search["nome"] : "" }),
   head: () => ({
     meta: [
       { title: "Complete seu cadastro | MouseTrap Car Race" },
@@ -53,11 +54,12 @@ function CompleteProfilePage() {
   const { data: saved } = useSuspenseQuery(academicProfileQueryOptions(user.id));
   const { data: captainStatus } = useSuspenseQuery(myCaptainStatusQueryOptions(user.id));
 
+  const { nome } = Route.useSearch();
   const meta = user.user_metadata as { full_name?: string; name?: string };
   const email = user.email ?? "";
 
   const [form, setForm] = useState<Record<AcademicField, string>>({
-    full_name: saved?.full_name ?? meta.full_name ?? meta.name ?? "",
+    full_name: saved?.full_name ?? meta.full_name ?? meta.name ?? nome,
     ra: saved?.ra ?? "",
     campus: saved?.campus ?? "",
     turma: saved?.turma ?? "",
@@ -82,7 +84,7 @@ function CompleteProfilePage() {
     e.preventDefault();
     if (inFlight.current) return;
     const result = validateAcademicProfile(form);
-    const needsCaptainAnswer = captainStatus !== "approved" && captain === "";
+    const needsCaptainAnswer = false;
     if (!result.ok || needsCaptainAnswer) {
       setErrors(result.ok ? {} : result.errors);
       if (needsCaptainAnswer) setCaptainError("Informe se você é o capitão da equipe.");
@@ -100,7 +102,7 @@ function CompleteProfilePage() {
       const row = await saveAcademicProfile(user.id, result.data);
       queryClient.setQueryData(academicProfileKey(user.id), row);
       if (captainStatus !== "approved") {
-        const next = await setCaptainRequest(captain === "sim");
+        const next = await setCaptainRequest(false);
         queryClient.setQueryData(myCaptainStatusKey(user.id), next);
       }
       navigate({ to: "/minha-equipe", replace: true });
@@ -229,6 +231,7 @@ function CompleteProfilePage() {
                       type="button"
                       role="radio"
                       id={value === "sim" ? "academic-captain" : undefined}
+                      disabled={value === "sim"}
                       aria-checked={captain === value}
                       onClick={() => {
                         setCaptain(value);
@@ -245,7 +248,7 @@ function CompleteProfilePage() {
                     ? "Seu pedido de capitão está aguardando aprovação."
                     : captainStatus === "rejected"
                       ? "Seu pedido anterior foi recusado. Marque Sim para pedir de novo."
-                      : "Capitães precisam de aprovação da organização antes de criar a equipe."}
+                      : "Pedidos e aprovações de capitão estão temporariamente indisponíveis na API. Você pode salvar seus dados e participar de uma equipe existente."}
                 </p>
                 {captainError && (
                   <p id="captain-error" role="alert" className="mt-1 text-sm font-medium text-destructive">

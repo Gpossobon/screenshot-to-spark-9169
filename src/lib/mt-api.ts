@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-async function refreshCsrf() {
+export async function refreshCsrf() {
   const res = await apiFetch("/auth/csrf");
   if (!res.ok) return null;
   const body = (await res.json().catch(() => null)) as { data?: { csrfToken?: string } } | null;

@@ -1,3 +1,4 @@
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { NewsGrid } from "@/components/portal/NewsGrid";
@@ -6,6 +7,9 @@ import { portalQueries } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
 
 export const Route = createFileRoute("/noticias")({
+  ssr: false,
+  errorComponent: ApiPageError,
+  notFoundComponent: ApiNotFound,
   head: () =>
     portalHead("Notícias e comunicados", "Comunicados oficiais, avisos e novidades da MouseTrap Car Race."),
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(portalQueries.news()),

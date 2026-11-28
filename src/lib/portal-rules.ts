@@ -18,6 +18,8 @@ export type Race = {
   category: string;
   status: "realizada" | "prevista";
   results: RaceResult[];
+  /** False when the API supplies distances but no official points. */
+  scoringKnown?: boolean;
 };
 
 export type StandingRow = {

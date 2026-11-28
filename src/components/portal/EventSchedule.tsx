@@ -36,6 +36,7 @@ export function EventSchedule({ event, schedule }: { event: EventInfo; schedule:
           <h3 className="font-display text-base font-bold uppercase tracking-wide">Cronograma de atividades</h3>
           {schedule.source === "demo" && <DemoNotice />}
         </div>
+        {!schedule.items.length && <p className="px-5 py-8 text-muted-foreground">Cronograma ainda não divulgado.</p>}
         <ol>
           {schedule.items.map((item, index) => (
             <li

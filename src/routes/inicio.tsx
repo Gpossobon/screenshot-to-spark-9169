@@ -1,3 +1,4 @@
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { EventHero } from "@/components/portal/EventHero";
@@ -5,12 +6,15 @@ import { EventSchedule } from "@/components/portal/EventSchedule";
 import { NewsGrid } from "@/components/portal/NewsGrid";
 import { PortalLayout, PortalSection, SectionHeading } from "@/components/portal/PortalLayout";
 import { ResultsBoard } from "@/components/portal/ResultsBoard";
-import { StandingsTable } from "@/components/portal/StandingsTable";
+
 import { TeamCard } from "@/components/portal/TeamCard";
-import { portalQueries, standingsFrom } from "@/lib/portal-content";
+import { portalQueries } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
 
 export const Route = createFileRoute("/inicio")({
+  ssr: false,
+  errorComponent: ApiPageError,
+  notFoundComponent: ApiNotFound,
   head: () =>
     portalHead(
       "Início",
@@ -33,8 +37,6 @@ function HomePage() {
   const { data: teams } = useSuspenseQuery(portalQueries.teams());
   const { data: races } = useSuspenseQuery(portalQueries.races());
   const { data: news } = useSuspenseQuery(portalQueries.news());
-  const standings = standingsFrom(teams, races);
-  const positionOf = new Map(standings.items.map((r) => [r.teamSlug, r.position]));
 
   return (
     <PortalLayout>
@@ -56,20 +58,19 @@ function HomePage() {
             <SectionHeading
               eyebrow="Campeonato"
               title="Classificação geral"
-              source={standings.source}
+              source={races.source}
               link={{ to: "/classificacao", label: "Tabela completa" }}
               className="mb-8"
             />
-            <StandingsTable rows={standings.items} teams={teams.items} limit={5} />
+            <p className="text-muted-foreground">Pontuação geral ainda não divulgada pela organização.</p>
           </div>
           <div>
             <SectionHeading eyebrow="Grid" title="Equipes" link={{ to: "/equipes", label: "Ver todas" }} className="mb-8" />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
               {[...teams.items]
-                .sort((a, b) => (positionOf.get(a.slug) ?? 99) - (positionOf.get(b.slug) ?? 99))
                 .slice(0, 2)
                 .map((team) => (
-                <TeamCard key={team.slug} team={team} position={positionOf.get(team.slug)} />
+                <TeamCard key={team.slug} team={team} />
               ))}
             </div>
           </div>

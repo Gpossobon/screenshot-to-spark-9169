@@ -1,4 +1,4 @@
-import { apiJson, ApiError, type Raw } from "@/lib/mt-api";
+import { apiJson, ApiError, refreshCsrf, type Raw } from "@/lib/mt-api";
 import { apiLogin, setApiToken } from "@/lib/api-client";
 
 export type AppUser = {
@@ -25,24 +25,19 @@ export function toAppUser(payload: MePayload): AppUser | null {
   };
 }
 
-let pending: Promise<AppUser | null> | null = null;
-
-/** Identity verified by the API session cookie (GET /auth/me); the module name is historical. */
-export function getCurrentUser(): Promise<AppUser | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
-  pending ??= apiJson<MePayload>("/auth/me")
-    .then(toAppUser)
-    .catch((e) => {
-      if (e instanceof ApiError && e.status === 401) return null;
-      pending = null;
-      throw e;
-    });
-  return pending;
+/** Every gate verifies the current API session; cached CSRF tokens never grant access. */
+export async function getCurrentUser(): Promise<AppUser | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const user = toAppUser(await apiJson<MePayload>("/auth/me"));
+    return user;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) return null;
+    throw e;
+  }
 }
 
-export function forgetCurrentUser() {
-  pending = null;
-}
+export function forgetCurrentUser() { /* React Query caches are cleared by the caller. */ }
 
 export async function requireCurrentUser(): Promise<AppUser> {
   const user = await getCurrentUser();
@@ -53,6 +48,7 @@ export async function requireCurrentUser(): Promise<AppUser> {
 export async function signIn(email: string, password: string) {
   forgetCurrentUser();
   await apiLogin(email, password);
+  await refreshCsrf();
 }
 
 /** POST /auth/logout (revokes the session everywhere), then clears local credentials. */

@@ -1,5 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { AuthUnavailable } from "@/components/auth/AuthUnavailable";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Loader2, Lock, Mail, User } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { AuthField } from "@/components/auth/AuthField";
+import { AuthLayout } from "@/components/auth/AuthLayout";
+import { FormAlert } from "@/components/auth/FormAlert";
+import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
+import { Button } from "@/components/ui/button";
+import { useAuthSession } from "@/hooks/use-auth-session";
+import { apiJson, ApiError } from "@/lib/mt-api";
+import { setApiToken } from "@/lib/api-client";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  isPasswordValid,
+  validateEmail,
+  validateFullName,
+} from "@/lib/auth-validation";
 
 export const Route = createFileRoute("/cadastro")({
   head: () => ({
@@ -23,5 +38,145 @@ export const Route = createFileRoute("/cadastro")({
 });
 
 function SignupPage() {
-  return <AuthUnavailable title="Entre para a competição" message="O cadastro de novas contas está temporariamente indisponível." />;
+  const navigate = useNavigate();
+  const { session } = useAuthSession();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
+  const [touched, setTouched] = useState({ name: false, email: false, password: false, confirm: false });
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+
+
+  useEffect(() => {
+    if (session) navigate({ to: "/minha-equipe", replace: true });
+  }, [session, navigate]);
+
+  const nameErr = validateFullName(form.name);
+  const emailErr = validateEmail(form.email);
+  const passwordOk = isPasswordValid(form.password);
+  const confirmErr = !form.confirm
+    ? "Confirme sua senha."
+    : form.confirm !== form.password
+      ? "As senhas não coincidem."
+      : null;
+  const formValid = !nameErr && !emailErr && passwordOk && !confirmErr;
+
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+  const touch = (key: keyof typeof touched) => () => setTouched((t) => ({ ...t, [key]: true }));
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setTouched({ name: true, email: true, password: true, confirm: true });
+    if (!formValid || submitting) return;
+    setSubmitting(true);
+    setFormError("");
+    const email = form.email.trim();
+    try {
+      const data = await apiJson<{ csrfToken: string; emailVerificationSent: boolean }>("/auth/register", { method: "POST", body: { email, password: form.password } });
+      setApiToken(data.csrfToken);
+      queryClient.clear();
+      await navigate({ to: "/completar-cadastro", search: { nome: form.name.trim() }, replace: true });
+    } catch (error) {
+      setSubmitting(false);
+      setFormError(error instanceof ApiError ? error.message : "Não foi possível criar a conta. Tente novamente.");
+      return;
+    }
+    setSubmitting(false);
+
+  }
+
+
+  return (
+    <AuthLayout
+      mode="signup"
+      title="Entre para a competição"
+      subtitle="Crie sua conta e faça parte da nossa comunidade de corrida."
+    >
+      <form noValidate onSubmit={handleSubmit} className="space-y-4 short:space-y-3">
+        {formError && <FormAlert tone="error">{formError}</FormAlert>}
+
+        <AuthField
+          label="Nome completo"
+          icon={User}
+          name="name"
+          autoComplete="name"
+          placeholder="Digite seu nome completo"
+          required
+          maxLength={100}
+          value={form.name}
+          onChange={set("name")}
+          onBlur={touch("name")}
+          error={touched.name ? nameErr : null}
+        />
+
+        <AuthField
+          label="E-mail"
+          icon={Mail}
+          type="email"
+          name="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="Digite seu endereço de e-mail"
+          required
+          maxLength={255}
+          value={form.email}
+          onChange={set("email")}
+          onBlur={touch("email")}
+          error={touched.email ? emailErr : null}
+        />
+
+        <AuthField
+          label="Senha"
+          icon={Lock}
+          name="new-password"
+          autoComplete="new-password"
+          placeholder="Crie uma senha"
+          required
+          revealable
+          value={form.password}
+          onChange={set("password")}
+          onBlur={touch("password")}
+          error={touched.password && !passwordOk ? "A senha ainda não atende aos requisitos." : null}
+          hint={<PasswordRequirements value={form.password} />}
+        />
+
+        <AuthField
+          label="Confirmar senha"
+          icon={Lock}
+          name="confirm-password"
+          autoComplete="new-password"
+          placeholder="Digite a senha novamente"
+          required
+          revealable
+          value={form.confirm}
+          onChange={set("confirm")}
+          onBlur={touch("confirm")}
+          error={touched.confirm || (form.confirm && confirmErr) ? confirmErr : null}
+        />
+
+        <Button
+          type="submit"
+          variant="race"
+          size="auth"
+          disabled={!formValid || submitting}
+          aria-busy={submitting}
+        >
+          {submitting && <Loader2 className="animate-spin" aria-hidden="true" />}
+          {submitting ? "Criando conta..." : "Criar conta"}
+        </Button>
+      </form>
+
+
+      <div className="mt-6 border-t border-border pt-4 short:mt-4 short:pt-3 text-[15px] font-semibold text-foreground">
+        Já tem uma conta?{" "}
+        <Link
+          to="/"
+          className="rounded text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Entrar
+        </Link>
+      </div>
+    </AuthLayout>
+  );
 }

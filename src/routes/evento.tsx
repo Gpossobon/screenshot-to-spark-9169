@@ -1,3 +1,4 @@
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { EventHero } from "@/components/portal/EventHero";
@@ -7,6 +8,9 @@ import { portalQueries } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
 
 export const Route = createFileRoute("/evento")({
+  ssr: false,
+  errorComponent: ApiPageError,
+  notFoundComponent: ApiNotFound,
   head: () =>
     portalHead(
       "Evento e programação",
@@ -31,7 +35,7 @@ function EventPage() {
         <SectionHeading eyebrow="O evento" title="Informações e programação" className="mb-8" />
         <EventSchedule event={event} schedule={schedule} />
         <p className="mt-8 max-w-2xl text-sm text-muted-foreground">
-          Data, horário e local serão publicados aqui pela organização assim que forem confirmados.
+          O cronograma detalhado ainda não foi divulgado pela organização.
         </p>
       </PortalSection>
     </PortalLayout>
