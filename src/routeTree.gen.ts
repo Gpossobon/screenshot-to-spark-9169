@@ -15,16 +15,19 @@ import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as ClassificacaoRouteImport } from './routes/classificacao'
 import { Route as EventoRouteImport } from './routes/evento'
 import { Route as InicioRouteImport } from './routes/inicio'
-import { Route as NoticiasRouteImport } from './routes/noticias'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResultadosRouteImport } from './routes/resultados'
+import { Route as VerificarEmailRouteImport } from './routes/verificar-email'
 import { Route as AuthenticatedAprovacoesRouteImport } from './routes/_authenticated/aprovacoes'
 import { Route as AuthenticatedCompletarCadastroRouteImport } from './routes/_authenticated/completar-cadastro'
+import { Route as AuthenticatedGestaoRouteImport } from './routes/_authenticated/gestao'
 import { Route as AuthenticatedMinhaEquipeRouteImport } from './routes/_authenticated/minha-equipe'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as EquipesIndexRouteImport } from './routes/equipes.index'
 import { Route as EquipesSlugRouteImport } from './routes/equipes.$slug'
+import { Route as NoticiasIndexRouteImport } from './routes/noticias.index'
+import { Route as NoticiasIdRouteImport } from './routes/noticias.$id'
 import { Route as ApiMtSplatRouteImport } from './routes/api/mt/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -56,11 +59,6 @@ const InicioRoute = InicioRouteImport.update({
   path: '/inicio',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NoticiasRoute = NoticiasRouteImport.update({
-  id: '/noticias',
-  path: '/noticias',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
   id: '/recuperar-senha',
   path: '/recuperar-senha',
@@ -76,6 +74,11 @@ const ResultadosRoute = ResultadosRouteImport.update({
   path: '/resultados',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerificarEmailRoute = VerificarEmailRouteImport.update({
+  id: '/verificar-email',
+  path: '/verificar-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAprovacoesRoute = AuthenticatedAprovacoesRouteImport.update({
   id: '/aprovacoes',
   path: '/aprovacoes',
@@ -87,6 +90,11 @@ const AuthenticatedCompletarCadastroRoute =
     path: '/completar-cadastro',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedGestaoRoute = AuthenticatedGestaoRouteImport.update({
+  id: '/gestao',
+  path: '/gestao',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMinhaEquipeRoute =
   AuthenticatedMinhaEquipeRouteImport.update({
     id: '/minha-equipe',
@@ -108,6 +116,16 @@ const EquipesSlugRoute = EquipesSlugRouteImport.update({
   path: '/equipes/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NoticiasIndexRoute = NoticiasIndexRouteImport.update({
+  id: '/noticias/',
+  path: '/noticias/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoticiasIdRoute = NoticiasIdRouteImport.update({
+  id: '/noticias/$id',
+  path: '/noticias/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMtSplatRoute = ApiMtSplatRouteImport.update({
   id: '/api/mt/$',
   path: '/api/mt/$',
@@ -120,16 +138,19 @@ export interface FileRoutesByFullPath {
   '/classificacao': typeof ClassificacaoRoute
   '/evento': typeof EventoRoute
   '/inicio': typeof InicioRoute
-  '/noticias': typeof NoticiasRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
+  '/verificar-email': typeof VerificarEmailRoute
   '/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
+  '/gestao': typeof AuthenticatedGestaoRoute
   '/minha-equipe': typeof AuthenticatedMinhaEquipeRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
+  '/noticias/$id': typeof NoticiasIdRoute
   '/equipes/': typeof EquipesIndexRoute
+  '/noticias/': typeof NoticiasIndexRoute
   '/api/mt/$': typeof ApiMtSplatRoute
 }
 export interface FileRoutesByTo {
@@ -138,16 +159,19 @@ export interface FileRoutesByTo {
   '/classificacao': typeof ClassificacaoRoute
   '/evento': typeof EventoRoute
   '/inicio': typeof InicioRoute
-  '/noticias': typeof NoticiasRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
+  '/verificar-email': typeof VerificarEmailRoute
   '/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
+  '/gestao': typeof AuthenticatedGestaoRoute
   '/minha-equipe': typeof AuthenticatedMinhaEquipeRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
+  '/noticias/$id': typeof NoticiasIdRoute
   '/equipes': typeof EquipesIndexRoute
+  '/noticias': typeof NoticiasIndexRoute
   '/api/mt/$': typeof ApiMtSplatRoute
 }
 export interface FileRoutesById {
@@ -158,16 +182,19 @@ export interface FileRoutesById {
   '/classificacao': typeof ClassificacaoRoute
   '/evento': typeof EventoRoute
   '/inicio': typeof InicioRoute
-  '/noticias': typeof NoticiasRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
+  '/verificar-email': typeof VerificarEmailRoute
   '/_authenticated/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/_authenticated/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
+  '/_authenticated/gestao': typeof AuthenticatedGestaoRoute
   '/_authenticated/minha-equipe': typeof AuthenticatedMinhaEquipeRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
+  '/noticias/$id': typeof NoticiasIdRoute
   '/equipes/': typeof EquipesIndexRoute
+  '/noticias/': typeof NoticiasIndexRoute
   '/api/mt/$': typeof ApiMtSplatRoute
 }
 export interface FileRouteTypes {
@@ -178,16 +205,19 @@ export interface FileRouteTypes {
     | '/classificacao'
     | '/evento'
     | '/inicio'
-    | '/noticias'
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
+    | '/verificar-email'
     | '/aprovacoes'
     | '/completar-cadastro'
+    | '/gestao'
     | '/minha-equipe'
     | '/painel'
     | '/equipes/$slug'
+    | '/noticias/$id'
     | '/equipes/'
+    | '/noticias/'
     | '/api/mt/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -196,16 +226,19 @@ export interface FileRouteTypes {
     | '/classificacao'
     | '/evento'
     | '/inicio'
-    | '/noticias'
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
+    | '/verificar-email'
     | '/aprovacoes'
     | '/completar-cadastro'
+    | '/gestao'
     | '/minha-equipe'
     | '/painel'
     | '/equipes/$slug'
+    | '/noticias/$id'
     | '/equipes'
+    | '/noticias'
     | '/api/mt/$'
   id:
     | '__root__'
@@ -215,16 +248,19 @@ export interface FileRouteTypes {
     | '/classificacao'
     | '/evento'
     | '/inicio'
-    | '/noticias'
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
+    | '/verificar-email'
     | '/_authenticated/aprovacoes'
     | '/_authenticated/completar-cadastro'
+    | '/_authenticated/gestao'
     | '/_authenticated/minha-equipe'
     | '/_authenticated/painel'
     | '/equipes/$slug'
+    | '/noticias/$id'
     | '/equipes/'
+    | '/noticias/'
     | '/api/mt/$'
   fileRoutesById: FileRoutesById
 }
@@ -235,12 +271,14 @@ export interface RootRouteChildren {
   ClassificacaoRoute: typeof ClassificacaoRoute
   EventoRoute: typeof EventoRoute
   InicioRoute: typeof InicioRoute
-  NoticiasRoute: typeof NoticiasRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ResultadosRoute: typeof ResultadosRoute
+  VerificarEmailRoute: typeof VerificarEmailRoute
   EquipesSlugRoute: typeof EquipesSlugRoute
+  NoticiasIdRoute: typeof NoticiasIdRoute
   EquipesIndexRoute: typeof EquipesIndexRoute
+  NoticiasIndexRoute: typeof NoticiasIndexRoute
   ApiMtSplatRoute: typeof ApiMtSplatRoute
 }
 
@@ -288,13 +326,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InicioRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/noticias': {
-      id: '/noticias'
-      path: '/noticias'
-      fullPath: '/noticias'
-      preLoaderRoute: typeof NoticiasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/recuperar-senha': {
       id: '/recuperar-senha'
       path: '/recuperar-senha'
@@ -316,6 +347,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResultadosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/verificar-email': {
+      id: '/verificar-email'
+      path: '/verificar-email'
+      fullPath: '/verificar-email'
+      preLoaderRoute: typeof VerificarEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/aprovacoes': {
       id: '/_authenticated/aprovacoes'
       path: '/aprovacoes'
@@ -328,6 +366,13 @@ declare module '@tanstack/react-router' {
       path: '/completar-cadastro'
       fullPath: '/completar-cadastro'
       preLoaderRoute: typeof AuthenticatedCompletarCadastroRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/gestao': {
+      id: '/_authenticated/gestao'
+      path: '/gestao'
+      fullPath: '/gestao'
+      preLoaderRoute: typeof AuthenticatedGestaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/minha-equipe': {
@@ -358,6 +403,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EquipesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/noticias/': {
+      id: '/noticias/'
+      path: '/noticias'
+      fullPath: '/noticias/'
+      preLoaderRoute: typeof NoticiasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/noticias/$id': {
+      id: '/noticias/$id'
+      path: '/noticias/$id'
+      fullPath: '/noticias/$id'
+      preLoaderRoute: typeof NoticiasIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mt/$': {
       id: '/api/mt/$'
       path: '/api/mt/$'
@@ -371,6 +430,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAprovacoesRoute: typeof AuthenticatedAprovacoesRoute
   AuthenticatedCompletarCadastroRoute: typeof AuthenticatedCompletarCadastroRoute
+  AuthenticatedGestaoRoute: typeof AuthenticatedGestaoRoute
   AuthenticatedMinhaEquipeRoute: typeof AuthenticatedMinhaEquipeRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
 }
@@ -378,6 +438,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAprovacoesRoute: AuthenticatedAprovacoesRoute,
   AuthenticatedCompletarCadastroRoute: AuthenticatedCompletarCadastroRoute,
+  AuthenticatedGestaoRoute: AuthenticatedGestaoRoute,
   AuthenticatedMinhaEquipeRoute: AuthenticatedMinhaEquipeRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
 }
@@ -392,12 +453,14 @@ const rootRouteChildren: RootRouteChildren = {
   ClassificacaoRoute: ClassificacaoRoute,
   EventoRoute: EventoRoute,
   InicioRoute: InicioRoute,
-  NoticiasRoute: NoticiasRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ResultadosRoute: ResultadosRoute,
+  VerificarEmailRoute: VerificarEmailRoute,
   EquipesSlugRoute: EquipesSlugRoute,
+  NoticiasIdRoute: NoticiasIdRoute,
   EquipesIndexRoute: EquipesIndexRoute,
+  NoticiasIndexRoute: NoticiasIndexRoute,
   ApiMtSplatRoute: ApiMtSplatRoute,
 }
 export const routeTree = rootRouteImport

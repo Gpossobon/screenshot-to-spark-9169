@@ -6,7 +6,7 @@ import { PortalLayout, PortalSection, SectionHeading } from "@/components/portal
 import { portalQueries } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
 
-export const Route = createFileRoute("/noticias")({
+export const Route = createFileRoute("/noticias/")({
   ssr: false,
   errorComponent: ApiPageError,
   notFoundComponent: ApiNotFound,

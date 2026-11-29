@@ -21,7 +21,7 @@ import {
 } from "@/lib/academic-profile-queries";
 
 export const Route = createFileRoute("/_authenticated/completar-cadastro")({
-  validateSearch: (search: Record<string, unknown>) => ({ nome: typeof search["nome"] === "string" ? search["nome"] : "" }),
+  validateSearch: (search: Record<string, unknown>): { nome?: string } => ({ nome: typeof search["nome"] === "string" ? search["nome"] : "" }),
   head: () => ({
     meta: [
       { title: "Complete seu cadastro | MouseTrap Car Race" },
@@ -59,7 +59,7 @@ function CompleteProfilePage() {
   const email = user.email ?? "";
 
   const [form, setForm] = useState<Record<AcademicField, string>>({
-    full_name: saved?.full_name ?? meta.full_name ?? meta.name ?? nome,
+    full_name: saved?.full_name ?? meta.full_name ?? meta.name ?? nome ?? "",
     ra: saved?.ra ?? "",
     campus: saved?.campus ?? "",
     turma: saved?.turma ?? "",

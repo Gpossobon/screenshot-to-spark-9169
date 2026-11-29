@@ -1,179 +1,24 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, Crown, GraduationCap, Loader2, Users } from "lucide-react";
-import type { ReactNode } from "react";
-import { DemoNotice, PortalLayout, PortalSection } from "@/components/portal/PortalLayout";
-import { TeamEmblem } from "@/components/portal/TeamEmblem";
-import {
-  apiTeamsQueryOptions,
-  portalQueries,
-  standingsFrom,
-  type Sourced,
-  type Team,
-} from "@/lib/portal-content";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { apiJson, ApiError, type Raw } from "@/lib/mt-api";
+import { mapApiTeam, mapApiStarts } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
-import type { Race } from "@/lib/portal-rules";
-
-export const Route = createFileRoute("/equipes/$slug")({
-  head: () =>
-    portalHead("Detalhes da equipe", "Integrantes, capitão e desempenho das equipes da MouseTrap Car Race."),
-  loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(portalQueries.races()),
-  component: TeamPage,
+import { membersQuery, startsByTeamQuery } from "@/lib/api-endpoints";
+import { PortalLayout, PortalSection } from "@/components/portal/PortalLayout";
+import { TeamEmblem } from "@/components/portal/TeamEmblem";
+import { ResultsBoard } from "@/components/portal/ResultsBoard";
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
+import { Crown } from "lucide-react";
+const teamQuery = (id: string) => queryOptions({ queryKey: ["api-team", id], queryFn: async () => {
+  try { return mapApiTeam(await apiJson<Raw>(`/equipes/${encodeURIComponent(id)}`), 0); } catch(e) { if (e instanceof ApiError && e.status === 404) throw notFound(); throw e; }
+}, retry: false });
+export const Route = createFileRoute("/equipes/$slug")({ ssr: false,
+  loader: async ({ params, context }) => { const team = await context.queryClient.ensureQueryData(teamQuery(params.slug)); await Promise.all([context.queryClient.ensureQueryData(membersQuery(params.slug)), context.queryClient.ensureQueryData(startsByTeamQuery(params.slug))]); return team; },
+  head: ({ loaderData }) => portalHead(loaderData?.name || "Detalhes da equipe", "Capitão, integrantes e largadas da MouseTrap Car Race."),
+  errorComponent: ApiPageError, notFoundComponent: ApiNotFound, component: TeamDetails,
 });
-
-function BackLink() {
-  return (
-    <Link
-      to="/equipes"
-      className="inline-flex items-center gap-2 rounded text-sm font-bold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" /> Todas as equipes
-    </Link>
-  );
-}
-
-function TeamState({ children }: { children: ReactNode }) {
-  return (
-    <PortalLayout>
-      <PortalSection>
-        <BackLink />
-        <div className="mt-6 rounded-lg border border-dashed border-border bg-card px-5 py-10 text-center text-muted-foreground">
-          {children}
-        </div>
-      </PortalSection>
-    </PortalLayout>
-  );
-}
-
-function TeamPage() {
-  const { slug } = Route.useParams();
-  // Browser-only: the API needs the visitor's session and CSRF token.
-  const { data: teams, error, isPending } = useQuery(apiTeamsQueryOptions());
-  const { data: races } = useSuspenseQuery(portalQueries.races());
-
-  if (isPending) {
-    return (
-      <TeamState>
-        <Loader2 aria-hidden="true" className="mr-2 inline size-4 animate-spin" /> Carregando equipe…
-      </TeamState>
-    );
-  }
-
-  if (error) {
-    return (
-      <TeamState>
-        {error.message === "UNAUTHENTICATED" ? (
-          <>
-            Faça{" "}
-            <Link to="/" className="font-semibold text-primary underline underline-offset-4">
-              login
-            </Link>{" "}
-            para ver a equipe.
-          </>
-        ) : (
-          "Não foi possível carregar a equipe agora. Tente novamente mais tarde."
-        )}
-      </TeamState>
-    );
-  }
-
-  const team = teams.find((item) => item.slug === slug);
-  if (!team) {
-    return (
-      <TeamState>
-        <h1 className="font-headline text-3xl text-foreground">Equipe não encontrada</h1>
-        <p className="mt-3">Confira o endereço ou volte para a lista de equipes.</p>
-      </TeamState>
-    );
-  }
-
-  return <TeamDetails team={team} teams={teams} races={races} />;
-}
-
-function TeamDetails({ team, teams, races }: { team: Team; teams: Team[]; races: Sourced<Race[]> }) {
-  const standing = standingsFrom({ source: "official", items: teams }, races).items.find((r) => r.teamSlug === team.slug);
-  const raceResults = races.items
-    .filter((r) => r.status === "realizada")
-    .map((race) => ({ race, result: race.results.find((x) => x.teamSlug === team.slug) }));
-
-  return (
-    <PortalLayout>
-      <PortalSection>
-        <BackLink />
-        {races.source === "demo" && <DemoNotice className="mt-4" />}
-
-        <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
-          <TeamEmblem team={team} size="lg" />
-          <div>
-            <h1 className="font-headline text-[clamp(2rem,6vw,3.5rem)]">{team.name}</h1>
-            {team.course && (
-              <p className="mt-2 flex items-center gap-1.5 text-muted-foreground">
-                <GraduationCap aria-hidden="true" className="size-4" /> {team.course}
-              </p>
-            )}
-          </div>
-          {standing && (
-            <dl className="flex gap-3 sm:ml-auto">
-              <div className="rounded-lg bg-ink px-5 py-3 text-center text-ink-foreground">
-                <dt className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-foreground/60">Posição</dt>
-                <dd className="font-display text-3xl font-extrabold tabular-nums">{standing.position}º</dd>
-              </div>
-              <div className="rounded-lg border border-border bg-card px-5 py-3 text-center">
-                <dt className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Pontos</dt>
-                <dd className="font-display text-3xl font-extrabold tabular-nums">{standing.points}</dd>
-              </div>
-            </dl>
-          )}
-        </div>
-
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          <section className="rounded-lg border border-border bg-card">
-            <h2 className="flex items-center gap-2 border-b border-border px-5 py-4 font-display text-base font-bold uppercase tracking-wide">
-              <Users aria-hidden="true" className="size-4" /> Integrantes ({team.members.length})
-            </h2>
-            <ul>
-              {team.members.map((member) => (
-                <li key={member} className="flex items-center justify-between border-b border-border px-5 py-3 last:border-b-0">
-                  <span className="font-semibold">{member}</span>
-                  {member === team.captain && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">
-                      <Crown aria-hidden="true" className="size-3" /> Capitão
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="rounded-lg border border-border bg-card">
-            <h2 className="border-b border-border px-5 py-4 font-display text-base font-bold uppercase tracking-wide">
-              Desempenho nas provas
-            </h2>
-            {raceResults.length ? (
-              <ul>
-                {raceResults.map(({ race, result }) => (
-                  <li key={race.id} className="flex items-center justify-between gap-4 border-b border-border px-5 py-3 last:border-b-0">
-                    <span>
-                      <span className="font-semibold">{race.name}</span>{" "}
-                      <span className="text-sm text-muted-foreground">· {race.category}</span>
-                    </span>
-                    {result ? (
-                      <span className="text-right text-sm tabular-nums">
-                        <span className="font-display text-base font-extrabold">{result.position}º</span>
-                        <span className="text-muted-foreground"> · {result.mark} · {result.points} pts</span>
-                      </span>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">Não participou</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="px-5 py-8 text-center text-muted-foreground">Nenhuma prova realizada ainda.</p>
-            )}
-          </section>
-        </div>
-      </PortalSection>
-    </PortalLayout>
-  );
+function TeamDetails() {
+  const { slug } = Route.useParams(); const { data: team } = useSuspenseQuery(teamQuery(slug)); const { data: rawMembers } = useSuspenseQuery(membersQuery(slug)); const { data: starts } = useSuspenseQuery(startsByTeamQuery(slug));
+  const members = rawMembers.length ? rawMembers.map(m => String(m["nome"] ?? m["full_name"] ?? m["user_id"] ?? m["idGoogle"] ?? m["id"] ?? "")) : team.members;
+  return <PortalLayout><PortalSection><Link to="/equipes" className="text-primary underline">Todas as equipes</Link><div className="mt-6 flex items-center gap-5"><TeamEmblem team={team} size="lg" /><div className="min-w-0"><h1 className="break-words font-headline text-3xl sm:text-4xl">{team.name}</h1><p className="mt-2 text-muted-foreground">{team.course}</p></div></div><p className="mt-6 flex items-center gap-2"><Crown className="size-4 text-primary" />Capitão: {team.captain || "Não informado"}</p><h2 className="mt-10 font-display text-xl font-bold">Integrantes ({members.length})</h2><ul className="mt-4 divide-y divide-border">{members.map((m,i) => <li key={`${m}-${i}`} className="py-3">{m}</li>)}</ul>{!members.length && <p className="mt-3 text-muted-foreground">Integrantes não informados.</p>}<h2 className="mb-5 mt-10 font-display text-xl font-bold">Largadas da equipe</h2><ResultsBoard races={mapApiStarts(starts)} teams={[team]} /></PortalSection></PortalLayout>;
 }

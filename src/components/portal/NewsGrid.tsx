@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { formatPublishedAt, type NewsItem } from "@/lib/portal-content";
 import { cn } from "@/lib/utils";
 
@@ -32,18 +33,18 @@ export function NewsGrid({ items, demo, secondaryLimit = 3 }: { items: NewsItem[
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <article className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-xl bg-ink text-ink-foreground lg:col-span-7 lg:row-span-2">
-        <img
+        {featured.image && <img
           src={featured.image}
           alt=""
           width={1280}
           height={800}
           loading="lazy"
           className="absolute inset-0 -z-20 size-full object-cover"
-        />
+        />}
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-ink via-ink/70 to-ink/0" />
         <div className="p-6 sm:p-8">
           <Meta item={featured} demo={demo} inverted />
-          <h3 className="mt-4 font-headline text-[clamp(1.6rem,3.4vw,2.5rem)]">{featured.title}</h3>
+          <h3 className="mt-4 font-headline text-[clamp(1.6rem,3.4vw,2.5rem)]"><Link to="/noticias/$id" params={{ id: featured.id }}>{featured.title}</Link></h3>
           <p className="mt-3 max-w-xl text-ink-foreground/80">{featured.summary}</p>
         </div>
       </article>
@@ -52,20 +53,20 @@ export function NewsGrid({ items, demo, secondaryLimit = 3 }: { items: NewsItem[
         {rest.slice(0, secondaryLimit).map((item) => (
           <article
             key={item.id}
-            className="grid overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-1 lg:grid-cols-[10rem_1fr]"
+            className="grid overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-1 "
           >
-            <img
+            {item.image && <img
               src={item.image}
               alt=""
               width={1280}
               height={800}
               loading="lazy"
               className="aspect-[16/9] size-full object-cover lg:aspect-auto"
-            />
+            />}
             <div className="p-5">
               <Meta item={item} demo={demo} />
-              <h3 className="mt-3 font-display text-lg font-bold leading-snug">{item.title}</h3>
-              <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{item.summary}</p>
+              <h3 className="mt-3 font-display text-lg font-bold leading-snug"><Link to="/noticias/$id" params={{ id: item.id }}>{item.title}</Link></h3>
+              <p className="mt-1.5 text-sm text-muted-foreground">{item.summary}</p>
             </div>
           </article>
         ))}

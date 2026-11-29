@@ -48,9 +48,10 @@ export async function addTeamMember(userId: string) {
   const me = await requireCurrentUser();
   const team = await getMyApiTeam();
   if (!team || field(team, "capitao") !== me.id) throw new Error("NOT_CAPTAIN");
-  const members = await myTeamQueryOptions(me.id).queryFn?.({} as never);
-  if ((members?.length ?? 0) >= MAX_TEAM_SIZE) throw new Error("TEAM_FULL");
-  if (members?.some(m => m.user_id === userId)) throw new Error("ALREADY_MEMBER");
+  const ids = Array.isArray(team["integrantes"]) ? team["integrantes"] : [];
+  const count = new Set([me.id, ...ids]).size;
+  if (count >= MAX_TEAM_SIZE) throw new Error("TEAM_FULL");
+  if (ids.includes(userId)) throw new Error("ALREADY_MEMBER");
   await apiJson(`/equipes/${encodeURIComponent(field(team, "id"))}/integrantes`, { method: "POST", body: { user_id: userId } });
 }
 /** README has no removal endpoint; PUT replaces a member, it does not remove one. */
