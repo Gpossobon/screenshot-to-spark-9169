@@ -62,14 +62,19 @@ function HomePage() {
               link={{ to: "/classificacao", label: "Tabela completa" }}
               className="mb-8"
             />
-            <p className="text-muted-foreground">Pontuação geral ainda não divulgada pela organização.</p>
+            <p className="text-muted-foreground">
+              Pontuação geral ainda não divulgada pela organização.
+            </p>
           </div>
           <div>
-            <SectionHeading eyebrow="Grid" title="Equipes" link={{ to: "/equipes", label: "Ver todas" }} className="mb-8" />
+            <SectionHeading
+              eyebrow="Grid"
+              title="Equipes"
+              link={{ to: "/equipes", label: "Ver todas" }}
+              className="mb-8"
+            />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-              {[...teams.items]
-                .slice(0, 2)
-                .map((team) => (
+              {[...teams.items].slice(0, 2).map((team) => (
                 <TeamCard key={team.slug} team={team} />
               ))}
             </div>

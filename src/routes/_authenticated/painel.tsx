@@ -1,3 +1,4 @@
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Flag, LogOut, Users } from "lucide-react";
@@ -10,12 +11,17 @@ import { isAcademicProfileComplete } from "@/lib/academic-profile";
 import { academicProfileQueryOptions } from "@/lib/academic-profile-queries";
 
 export const Route = createFileRoute("/_authenticated/painel")({
+  errorComponent: ApiPageError,
+  notFoundComponent: ApiNotFound,
   head: () => ({
     meta: [
       { title: "Painel do piloto | MouseTrap Car Race" },
       { name: "description", content: "Área do participante da competição MouseTrap Car Race." },
       { property: "og:title", content: "Painel do piloto | MouseTrap Car Race" },
-      { property: "og:description", content: "Área do participante da competição MouseTrap Car Race." },
+      {
+        property: "og:description",
+        content: "Área do participante da competição MouseTrap Car Race.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },

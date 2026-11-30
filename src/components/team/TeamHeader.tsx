@@ -2,7 +2,15 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAdminQueryOptions } from "@/lib/captain-requests";
 import { useAuthSession } from "@/hooks/use-auth-session";
-import { BadgeCheck, Flag, GraduationCap, LayoutDashboard, LogOut, Menu, Users } from "lucide-react";
+import {
+  BadgeCheck,
+  Flag,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Users,
+} from "lucide-react";
 // Same official mascot as the login screen (user's choice).
 import teamLogo from "@/assets/mouse-racetrap-mascote.png.asset.json";
 import {
@@ -87,6 +95,16 @@ export function TeamHeader() {
                 </Link>
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem asChild>
+              <Link to="/gestao">
+                <Flag aria-hidden="true" /> Dados da competição
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/verificar-email">
+                <BadgeCheck aria-hidden="true" /> Confirmar e-mail
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={handleSignOut}>
               <LogOut aria-hidden="true" /> Sair

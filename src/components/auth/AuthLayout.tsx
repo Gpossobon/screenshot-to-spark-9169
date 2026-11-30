@@ -4,7 +4,7 @@ import mascot from "@/assets/mouse-racetrap-mascote.png.asset.json";
 import { InstitutionalFooter } from "./InstitutionalFooter";
 import { RaceTrackArt } from "./RaceTrackArt";
 
-type Mode = "signin" | "signup" | "none";
+type Mode = "signin" | "password" | "none";
 
 export function AuthHeader({ mode, actions }: { mode: Mode; actions?: ReactNode }) {
   return (
@@ -30,11 +30,11 @@ export function AuthHeader({ mode, actions }: { mode: Mode; actions?: ReactNode 
         {mode !== "none" && (
           <nav aria-label="Acesso" className="flex rounded-full bg-pill p-1">
             <Link
-              to="/cadastro"
-              aria-current={mode === "signup" ? "page" : undefined}
+              to="/trocar-senha"
+              aria-current={mode === "password" ? "page" : undefined}
               className="rounded-full px-4 py-2 text-sm font-bold text-foreground transition-colors hover:text-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-ink aria-[current=page]:text-ink-foreground sm:px-5"
             >
-              Criar conta
+              Trocar senha
             </Link>
             <Link
               to="/"

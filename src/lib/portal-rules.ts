@@ -44,7 +44,9 @@ export function buildStandings(teamSlugs: string[], races: Race[]): StandingRow[
     };
   });
 
-  rows.sort((a, b) => b.points - a.points || b.wins - a.wins || a.teamSlug.localeCompare(b.teamSlug));
+  rows.sort(
+    (a, b) => b.points - a.points || b.wins - a.wins || a.teamSlug.localeCompare(b.teamSlug),
+  );
 
   return rows.map(({ wins: _wins, ...row }, index) => ({
     ...row,

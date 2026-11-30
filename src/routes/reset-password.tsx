@@ -6,12 +6,15 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { Button } from "@/components/ui/button";
-import { apiJson, ApiError } from "@/lib/mt-api";
+import { ApiError } from "@/lib/mt-api";
+import { confirmPasswordChange } from "@/lib/password-recovery";
 import { setApiToken } from "@/lib/api-client";
 import { isPasswordValid } from "@/lib/auth-validation";
 
 export const Route = createFileRoute("/reset-password")({
-  validateSearch: (search: Record<string, unknown>) => ({ oobCode: typeof search["oobCode"] === "string" ? search["oobCode"] : "" }),
+  validateSearch: (search: Record<string, unknown>) => ({
+    oobCode: typeof search["oobCode"] === "string" ? search["oobCode"] : "",
+  }),
   head: () => ({
     meta: [
       { title: "Nova senha | MouseTrap Car Race" },
@@ -50,11 +53,15 @@ function ResetPasswordPage() {
     setSubmitting(true);
     setFormError("");
     try {
-      await apiJson("/auth/password-reset/confirm", { method: "POST", body: { oobCode, newPassword: password } });
+      await confirmPasswordChange(oobCode, password);
       setApiToken(null);
     } catch (error) {
       setSubmitting(false);
-      setFormError(error instanceof ApiError ? error.message : "Não foi possível redefinir a senha. Tente novamente.");
+      setFormError(
+        error instanceof ApiError
+          ? error.message
+          : "Não foi possível redefinir a senha. Tente novamente.",
+      );
       return;
     }
     setSubmitting(false);

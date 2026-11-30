@@ -1,7 +1,12 @@
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, Crown, IdCard, Loader2, Mail, User, Users } from "lucide-react";
-import { myCaptainStatusKey, myCaptainStatusQueryOptions, setCaptainRequest } from "@/lib/captain-requests";
+import {
+  myCaptainStatusKey,
+  myCaptainStatusQueryOptions,
+  setCaptainRequest,
+} from "@/lib/captain-requests";
 import { useRef, useState, type FormEvent } from "react";
 import { AccountBadge } from "@/components/auth/AccountBadge";
 import { AuthField } from "@/components/auth/AuthField";
@@ -21,7 +26,11 @@ import {
 } from "@/lib/academic-profile-queries";
 
 export const Route = createFileRoute("/_authenticated/completar-cadastro")({
-  validateSearch: (search: Record<string, unknown>): { nome?: string } => ({ nome: typeof search["nome"] === "string" ? search["nome"] : "" }),
+  validateSearch: (search: Record<string, unknown>): { nome?: string } => ({
+    nome: typeof search["nome"] === "string" ? search["nome"] : "",
+  }),
+  errorComponent: ApiPageError,
+  notFoundComponent: ApiNotFound,
   head: () => ({
     meta: [
       { title: "Complete seu cadastro | MouseTrap Car Race" },
@@ -84,7 +93,7 @@ function CompleteProfilePage() {
     e.preventDefault();
     if (inFlight.current) return;
     const result = validateAcademicProfile(form);
-    const needsCaptainAnswer = false;
+    const needsCaptainAnswer = false; // Approval service is unavailable; academic data can still be saved.
     if (!result.ok || needsCaptainAnswer) {
       setErrors(result.ok ? {} : result.errors);
       if (needsCaptainAnswer) setCaptainError("Informe se você é o capitão da equipe.");
@@ -111,7 +120,9 @@ function CompleteProfilePage() {
       setFormError(
         message.includes("fetch") || message.includes("network")
           ? "Não foi possível conectar. Verifique sua internet e tente novamente."
-          : "Não foi possível salvar seus dados. Tente novamente em instantes.",
+          : err instanceof Error
+            ? err.message
+            : "Não foi possível salvar seus dados. Tente novamente em instantes.",
       );
       inFlight.current = false;
       setSubmitting(false);
@@ -218,7 +229,9 @@ function CompleteProfilePage() {
               </div>
             ) : (
               <fieldset aria-describedby="captain-hint captain-error">
-                <legend className="text-sm font-semibold text-foreground">Você é o capitão da equipe?</legend>
+                <legend className="text-sm font-semibold text-foreground">
+                  Você é o capitão da equipe?
+                </legend>
                 <div role="radiogroup" className="mt-2 grid grid-cols-2 gap-3">
                   {(
                     [
@@ -251,7 +264,11 @@ function CompleteProfilePage() {
                       : "Pedidos e aprovações de capitão estão temporariamente indisponíveis na API. Você pode salvar seus dados e participar de uma equipe existente."}
                 </p>
                 {captainError && (
-                  <p id="captain-error" role="alert" className="mt-1 text-sm font-medium text-destructive">
+                  <p
+                    id="captain-error"
+                    role="alert"
+                    className="mt-1 text-sm font-medium text-destructive"
+                  >
                     {captainError}
                   </p>
                 )}

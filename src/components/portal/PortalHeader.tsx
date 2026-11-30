@@ -1,6 +1,16 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellOff, GraduationCap, LayoutDashboard, LogIn, LogOut, Menu, UserRound, Users } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  GraduationCap,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 import mascot from "@/assets/mouse-racetrap-mascote.png.asset.json";
 import collegeLogo from "@/assets/uniritter-logo.png.asset.json";
@@ -45,7 +55,13 @@ export function PortalHeader() {
           className="flex min-w-0 items-center gap-2 rounded-md sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="MouseTrap Car Race — página inicial"
         >
-          <img src={mascot.url} alt="" width={48} height={48} className="size-10 object-contain lg:size-12" />
+          <img
+            src={mascot.url}
+            alt=""
+            width={48}
+            height={48}
+            className="size-10 object-contain lg:size-12"
+          />
           <span className="truncate whitespace-nowrap font-headline text-[13px] text-brand sm:text-base">
             MouseTrap <span className="text-foreground">Car Race</span>
           </span>
@@ -136,7 +152,12 @@ function ProfileMenu() {
 
   if (!session) {
     return (
-      <Button asChild variant="ink" size="sm" className="size-9 rounded-full px-0 text-sm font-bold sm:w-auto sm:px-4">
+      <Button
+        asChild
+        variant="ink"
+        size="sm"
+        className="size-9 rounded-full px-0 text-sm font-bold sm:w-auto sm:px-4"
+      >
         <Link to="/" aria-label="Entrar">
           <LogIn aria-hidden="true" /> <span className="hidden sm:inline">Entrar</span>
         </Link>
@@ -186,6 +207,16 @@ function ProfileMenu() {
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/gestao">
+            <Users aria-hidden="true" /> Dados da competição
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/verificar-email">
+            <UserRound aria-hidden="true" /> Confirmar e-mail
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={handleSignOut}>
           <LogOut aria-hidden="true" /> Sair
         </DropdownMenuItem>

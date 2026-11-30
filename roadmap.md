@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Replace public signup with password change for existing accounts; keep /cadastro as a redirect and never call POST /auth/register.
 - [ ] Connect all README endpoints to the app: account/session, academic profiles, teams/integrants, events/news, race starts, catalogs, registrations and service health.
 - [ ] Restore account forms and API-verified private pages; remove direct Firestore calls.
 - [ ] Verify real API login, profile write/read, catalog and results through the app using a disposable test account.

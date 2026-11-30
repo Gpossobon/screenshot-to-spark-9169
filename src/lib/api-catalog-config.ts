@@ -1,13 +1,89 @@
 import type { Catalog } from "./api-endpoints";
-export type DataField = { key: string; label: string; type?: "text" | "number" | "checkbox" | "textarea" | "datetime-local" | "url"; required?: boolean };
-export const catalogLabels: Record<Catalog, string> = { alunos: "Alunos", equipes: "Equipes", turmas: "Turmas", professores: "Professores", eventos: "Eventos", noticias: "Notícias", largadas: "Largadas", inscricoes: "Inscrições" };
-export const recordFields: Partial<Record<Catalog, DataField[]>> = {
- alunos: [{ key:"nome", label:"Nome completo", required:true },{ key:"ra", label:"RA", required:true },{ key:"campus", label:"Campus", required:true },{ key:"turma", label:"Turma", required:true }],
- equipes: [{ key:"nome", label:"Nome da equipe", required:true },{ key:"ies", label:"Instituição", required:true },{ key:"logotipoUrl", label:"Endereço do logotipo", type:"url" },{ key:"competidora", label:"Equipe competidora", type:"checkbox" }],
- noticias: [{ key:"titulo", label:"Título", required:true },{ key:"texto", label:"Texto", type:"textarea", required:true },{ key:"categoria", label:"Categoria", required:true },{ key:"imagemUrl", label:"Endereço da imagem", type:"url" },{ key:"dataPublicacao", label:"Data de publicação", type:"datetime-local" },{ key:"validoAte", label:"Válida até", type:"datetime-local" }],
- largadas: [{ key:"equipe", label:"Identificador da equipe", required:true },{ key:"rodada", label:"Rodada", type:"number", required:true },{ key:"distancia", label:"Distância (m)", type:"number" },{ key:"dns", label:"Não largou (DNS)", type:"checkbox" },{ key:"noShow", label:"Não compareceu", type:"checkbox" }],
- inscricoes: [{ key:"event_id", label:"Identificador do evento", required:true },{ key:"team_id", label:"Identificador da equipe", required:true }],
+export type DataField = {
+  key: string;
+  label: string;
+  type?: "text" | "number" | "checkbox" | "textarea" | "datetime-local" | "url";
+  required?: boolean;
 };
-export const fieldLabels: Record<string, string> = { id:"Identificador", idGoogle:"Identificador da conta", nome:"Nome", email:"E-mail", ra:"RA", campus:"Campus", turma:"Turma", uc:"Unidade curricular", capitao:"Capitão", integrantes:"Integrantes", ies:"Instituição", competidora:"Competidora", logotipoUrl:"Logotipo", edicao:"Edição", local:"Local", data:"Data", rodadaAtual:"Rodada atual", equipes:"Equipes", equipe:"Equipe", rodada:"Rodada", distancia:"Distância (m)", dns:"Não largou", noShow:"Não compareceu", titulo:"Título", texto:"Texto", categoria:"Categoria", imagemUrl:"Imagem", dataPublicacao:"Publicação", validoAte:"Válida até", professor1:"Professor 1", professor2:"Professor 2", event_id:"Evento", team_id:"Equipe", user_id:"Aluno" };
+export const catalogLabels: Record<Catalog, string> = {
+  alunos: "Alunos",
+  equipes: "Equipes",
+  turmas: "Turmas",
+  professores: "Professores",
+  eventos: "Eventos",
+  noticias: "Notícias",
+  largadas: "Largadas",
+  inscricoes: "Inscrições",
+};
+export const recordFields: Partial<Record<Catalog, DataField[]>> = {
+  alunos: [
+    { key: "nome", label: "Nome completo", required: true },
+    { key: "ra", label: "RA", required: true },
+    { key: "campus", label: "Campus", required: true },
+    { key: "turma", label: "Turma", required: true },
+  ],
+  equipes: [
+    { key: "nome", label: "Nome da equipe", required: true },
+    { key: "ies", label: "Instituição", required: true },
+    { key: "logotipoUrl", label: "Endereço do logotipo", type: "url" },
+    { key: "competidora", label: "Equipe competidora", type: "checkbox" },
+  ],
+  noticias: [
+    { key: "titulo", label: "Título", required: true },
+    { key: "texto", label: "Texto", type: "textarea", required: true },
+    { key: "categoria", label: "Categoria", required: true },
+    { key: "imagemUrl", label: "Endereço da imagem", type: "url" },
+    { key: "dataPublicacao", label: "Data de publicação", type: "datetime-local" },
+    { key: "validoAte", label: "Válida até", type: "datetime-local" },
+  ],
+  largadas: [
+    { key: "equipe", label: "Identificador da equipe", required: true },
+    { key: "rodada", label: "Rodada", type: "number", required: true },
+    { key: "distancia", label: "Distância (m)", type: "number" },
+    { key: "dns", label: "Não largou (DNS)", type: "checkbox" },
+    { key: "noShow", label: "Não compareceu", type: "checkbox" },
+  ],
+  inscricoes: [
+    { key: "event_id", label: "Identificador do evento", required: true },
+    { key: "team_id", label: "Identificador da equipe", required: true },
+  ],
+};
+export const fieldLabels: Record<string, string> = {
+  id: "Identificador",
+  idGoogle: "Identificador da conta",
+  nome: "Nome",
+  email: "E-mail",
+  ra: "RA",
+  campus: "Campus",
+  turma: "Turma",
+  uc: "Unidade curricular",
+  capitao: "Capitão",
+  integrantes: "Integrantes",
+  ies: "Instituição",
+  competidora: "Competidora",
+  logotipoUrl: "Logotipo",
+  edicao: "Edição",
+  local: "Local",
+  data: "Data",
+  rodadaAtual: "Rodada atual",
+  equipes: "Equipes",
+  equipe: "Equipe",
+  rodada: "Rodada",
+  distancia: "Distância (m)",
+  dns: "Não largou",
+  noShow: "Não compareceu",
+  titulo: "Título",
+  texto: "Texto",
+  categoria: "Categoria",
+  imagemUrl: "Imagem",
+  dataPublicacao: "Publicação",
+  validoAte: "Válida até",
+  professor1: "Professor 1",
+  professor2: "Professor 2",
+  event_id: "Evento",
+  team_id: "Equipe",
+  user_id: "Aluno",
+};
 export const canEditCatalog = (c: Catalog) => c === "alunos" || c === "equipes";
-export const canCreateCatalog = (c: Catalog) => c === "alunos" || c === "noticias" || c === "largadas" || c === "inscricoes";
+export const canCreateCatalog = (c: Catalog) =>
+  c === "alunos" || c === "noticias" || c === "largadas" || c === "inscricoes";

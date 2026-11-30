@@ -18,6 +18,7 @@ import { Route as InicioRouteImport } from './routes/inicio'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResultadosRouteImport } from './routes/resultados'
+import { Route as TrocarSenhaRouteImport } from './routes/trocar-senha'
 import { Route as VerificarEmailRouteImport } from './routes/verificar-email'
 import { Route as AuthenticatedAprovacoesRouteImport } from './routes/_authenticated/aprovacoes'
 import { Route as AuthenticatedCompletarCadastroRouteImport } from './routes/_authenticated/completar-cadastro'
@@ -72,6 +73,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const ResultadosRoute = ResultadosRouteImport.update({
   id: '/resultados',
   path: '/resultados',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrocarSenhaRoute = TrocarSenhaRouteImport.update({
+  id: '/trocar-senha',
+  path: '/trocar-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerificarEmailRoute = VerificarEmailRouteImport.update({
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
+  '/trocar-senha': typeof TrocarSenhaRoute
   '/verificar-email': typeof VerificarEmailRoute
   '/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
+  '/trocar-senha': typeof TrocarSenhaRoute
   '/verificar-email': typeof VerificarEmailRoute
   '/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
+  '/trocar-senha': typeof TrocarSenhaRoute
   '/verificar-email': typeof VerificarEmailRoute
   '/_authenticated/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/_authenticated/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
+    | '/trocar-senha'
     | '/verificar-email'
     | '/aprovacoes'
     | '/completar-cadastro'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
+    | '/trocar-senha'
     | '/verificar-email'
     | '/aprovacoes'
     | '/completar-cadastro'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
+    | '/trocar-senha'
     | '/verificar-email'
     | '/_authenticated/aprovacoes'
     | '/_authenticated/completar-cadastro'
@@ -274,6 +286,7 @@ export interface RootRouteChildren {
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ResultadosRoute: typeof ResultadosRoute
+  TrocarSenhaRoute: typeof TrocarSenhaRoute
   VerificarEmailRoute: typeof VerificarEmailRoute
   EquipesSlugRoute: typeof EquipesSlugRoute
   NoticiasIdRoute: typeof NoticiasIdRoute
@@ -345,6 +358,13 @@ declare module '@tanstack/react-router' {
       path: '/resultados'
       fullPath: '/resultados'
       preLoaderRoute: typeof ResultadosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trocar-senha': {
+      id: '/trocar-senha'
+      path: '/trocar-senha'
+      fullPath: '/trocar-senha'
+      preLoaderRoute: typeof TrocarSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verificar-email': {
@@ -456,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ResultadosRoute: ResultadosRoute,
+  TrocarSenhaRoute: TrocarSenhaRoute,
   VerificarEmailRoute: VerificarEmailRoute,
   EquipesSlugRoute: EquipesSlugRoute,
   NoticiasIdRoute: NoticiasIdRoute,

@@ -20,7 +20,12 @@ export type EventInfo = {
   location: string | null;
 };
 
-export type ScheduleItem = { time: string | null; title: string; description: string; stage?: string };
+export type ScheduleItem = {
+  time: string | null;
+  title: string;
+  description: string;
+  stage?: string;
+};
 
 export type EmblemTone = "brand" | "ink" | "steel";
 
@@ -47,32 +52,120 @@ export type NewsItem = {
   image: string;
 };
 
-const EVENT: EventInfo = { name: "MouseTrap Car Race", edition: "Edição 2026", startsAt: null, endsAt: null, location: null };
+const EVENT: EventInfo = {
+  name: "MouseTrap Car Race",
+  edition: "Edição 2026",
+  startsAt: null,
+  endsAt: null,
+  location: null,
+};
 
 export function mapApiEvent(raw: RawTeam): EventInfo {
-  return { ...EVENT, edition: str(raw["edicao"]).trim() || EVENT.edition, startsAt: validDate(str(raw["data"])), location: str(raw["local"]).trim() || null };
+  return {
+    ...EVENT,
+    edition: str(raw["edicao"]).trim() || EVENT.edition,
+    startsAt: validDate(str(raw["data"])),
+    location: str(raw["local"]).trim() || null,
+  };
 }
-function validDate(value: string): string | null { return value && Number.isFinite(Date.parse(value)) ? value : null; }
+function validDate(value: string): string | null {
+  return value && Number.isFinite(Date.parse(value)) ? value : null;
+}
 export function mapApiNews(raw: RawTeam): NewsItem {
-  return { id: str(raw["id"]), title: str(raw["titulo"]).trim(), summary: str(raw["texto"]), category: str(raw["categoria"]) || "Comunicado oficial", publishedAt: validDate(str(raw["dataPublicacao"])) || "", image: validImage(str(raw["imagemUrl"])) || "" };
+  return {
+    id: str(raw["id"]),
+    title: str(raw["titulo"]).trim(),
+    summary: str(raw["texto"]),
+    category: str(raw["categoria"]) || "Comunicado oficial",
+    publishedAt: validDate(str(raw["dataPublicacao"])) || "",
+    image: validImage(str(raw["imagemUrl"])) || "",
+  };
 }
 export function validImage(value: string): string | null {
-  try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:" ? value : null; } catch { return null; }
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? value : null;
+  } catch {
+    return null;
+  }
 }
 /** Only distance order within each round is documented. No championship points are invented. */
 export function mapApiStarts(rows: RawTeam[]): Race[] {
-  const rounds = [...new Set(rows.map(r => Number(r["rodada"])))].filter(Number.isFinite).sort((a,b) => a-b);
-  return rounds.map(round => {
-    const starts = rows.filter(r => Number(r["rodada"]) === round).sort((a,b) => Number(Boolean(a["dns"] || a["noShow"])) - Number(Boolean(b["dns"] || b["noShow"])) || Number(b["distancia"] ?? 0) - Number(a["distancia"] ?? 0));
-    return { id: `rodada-${round}`, name: `Rodada ${round}`, category: "Distância", status: "realizada", scoringKnown: false, results: starts.map((r,index) => ({ teamSlug: str(r["equipe"]), position: r["dns"] || r["noShow"] ? 0 : index + 1, points: 0, mark: r["noShow"] ? "Não compareceu" : r["dns"] ? "DNS" : `${Number(r["distancia"] ?? 0).toLocaleString("pt-BR")} m` })) };
+  const rounds = [...new Set(rows.map((r) => Number(r["rodada"])))]
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  return rounds.map((round) => {
+    const starts = rows
+      .filter((r) => Number(r["rodada"]) === round)
+      .sort(
+        (a, b) =>
+          Number(Boolean(a["dns"] || a["noShow"])) - Number(Boolean(b["dns"] || b["noShow"])) ||
+          Number(b["distancia"] ?? 0) - Number(a["distancia"] ?? 0),
+      );
+    return {
+      id: `rodada-${round}`,
+      name: `Rodada ${round}`,
+      category: "Distância",
+      status: "realizada",
+      scoringKnown: false,
+      results: starts.map((r, index) => ({
+        teamSlug: str(r["equipe"]),
+        position: r["dns"] || r["noShow"] ? 0 : index + 1,
+        points: 0,
+        mark: r["noShow"]
+          ? "Não compareceu"
+          : r["dns"]
+            ? "DNS"
+            : `${Number(r["distancia"] ?? 0).toLocaleString("pt-BR")} m`,
+      })),
+    };
   });
 }
 export const portalQueries = {
-  event: () => queryOptions({ queryKey: ["portal", "event"], queryFn: async () => { const rows = await apiJson<RawTeam[]>("/eventos"); return rows[0] ? mapApiEvent(rows[0]) : EVENT; }, retry: false }),
-  schedule: () => queryOptions({ queryKey: ["portal", "schedule"], queryFn: async (): Promise<Sourced<ScheduleItem[]>> => ({ source: "official", items: [] }) }),
-  teams: () => queryOptions({ queryKey: ["portal", "teams"], queryFn: async (): Promise<Sourced<Team[]>> => ({ source: "official", items: (await apiJson<RawTeam[]>("/equipes")).map(mapApiTeam) }), retry: false }),
-  races: () => queryOptions({ queryKey: ["portal", "races"], queryFn: async (): Promise<Sourced<Race[]>> => ({ source: "official", items: mapApiStarts(await apiJson<RawTeam[]>("/largadas")) }), retry: false }),
-  news: () => queryOptions({ queryKey: ["portal", "news"], queryFn: async (): Promise<Sourced<NewsItem[]>> => ({ source: "official", items: (await apiJson<RawTeam[]>("/noticias")).map(mapApiNews).filter(n => n.title).sort((a,b) => b.publishedAt.localeCompare(a.publishedAt)) }), retry: false }),
+  event: () =>
+    queryOptions({
+      queryKey: ["portal", "event"],
+      queryFn: async () => {
+        const rows = await apiJson<RawTeam[]>("/eventos");
+        return rows[0] ? mapApiEvent(rows[0]) : EVENT;
+      },
+      retry: false,
+    }),
+  schedule: () =>
+    queryOptions({
+      queryKey: ["portal", "schedule"],
+      queryFn: async (): Promise<Sourced<ScheduleItem[]>> => ({ source: "official", items: [] }),
+    }),
+  teams: () =>
+    queryOptions({
+      queryKey: ["portal", "teams"],
+      queryFn: async (): Promise<Sourced<Team[]>> => ({
+        source: "official",
+        items: (await apiJson<RawTeam[]>("/equipes")).map(mapApiTeam),
+      }),
+      retry: false,
+    }),
+  races: () =>
+    queryOptions({
+      queryKey: ["portal", "races"],
+      queryFn: async (): Promise<Sourced<Race[]>> => ({
+        source: "official",
+        items: mapApiStarts(await apiJson<RawTeam[]>("/largadas")),
+      }),
+      retry: false,
+    }),
+  news: () =>
+    queryOptions({
+      queryKey: ["portal", "news"],
+      queryFn: async (): Promise<Sourced<NewsItem[]>> => ({
+        source: "official",
+        items: (await apiJson<RawTeam[]>("/noticias"))
+          .map(mapApiNews)
+          .filter((n) => n.title)
+          .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
+      }),
+      retry: false,
+    }),
 };
 
 /** Standings are always derived from race results, never stored separately. */
@@ -88,15 +181,22 @@ export function standingsFrom(teams: Sourced<Team[]>, races: Sourced<Race[]>) {
 
 export function formatPublishedAt(iso: string) {
   if (!iso || !Number.isFinite(Date.parse(iso))) return "Data não informada";
-  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(
-    new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso),
-  );
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso));
 }
 
 type RawTeam = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
 const personName = (v: unknown) =>
-  typeof v === "string" ? v : v && typeof v === "object" ? str((v as RawTeam)["nome"] ?? (v as RawTeam)["name"]) : "";
+  typeof v === "string"
+    ? v
+    : v && typeof v === "object"
+      ? str((v as RawTeam)["nome"] ?? (v as RawTeam)["name"])
+      : "";
 
 /** Maps one team from GET /equipes, accepting Portuguese or English field names. */
 export function mapApiTeam(raw: RawTeam, index: number): Team {
@@ -104,12 +204,24 @@ export function mapApiTeam(raw: RawTeam, index: number): Team {
   const fields = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key.trim(), value]));
   const name = str(fields["nome"] ?? fields["name"]).trim() || `Equipe ${index + 1}`;
   const rawMembers = (fields["integrantes"] ?? fields["membros"] ?? fields["members"]) as unknown;
-  const members = Array.isArray(rawMembers) ? rawMembers.map(personName).map((member) => member.trim()).filter(Boolean) : [];
+  const members = Array.isArray(rawMembers)
+    ? rawMembers
+        .map(personName)
+        .map((member) => member.trim())
+        .filter(Boolean)
+    : [];
   const tones: EmblemTone[] = ["brand", "ink", "steel"];
   return {
     slug: str(fields["slug"] ?? fields["id"]).trim() || name.toLowerCase().replace(/\s+/g, "-"),
     name,
-    abbreviation: str(fields["sigla"] ?? fields["abbreviation"]) || name.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase(),
+    abbreviation:
+      str(fields["sigla"] ?? fields["abbreviation"]) ||
+      name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0])
+        .join("")
+        .toUpperCase(),
     tone: tones[index % tones.length] ?? "brand",
     logoUrl: validImage(str(fields["logoUrl"] ?? fields["logotipoUrl"] ?? fields["logo"])),
     captain: personName(fields["capitao"] ?? fields["captain"]).trim(),

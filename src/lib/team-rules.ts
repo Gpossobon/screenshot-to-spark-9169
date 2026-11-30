@@ -1,3 +1,4 @@
+import { ApiError } from "./mt-api";
 /**
  * "Minha Equipe" rules. The database functions enforce the same rules; these
  * helpers drive what the page shows and how server errors read in Portuguese.
@@ -40,6 +41,7 @@ const TEAM_ERRORS: Record<string, string> = {
 };
 
 export function translateTeamError(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
   const message =
     typeof error === "object" && error && "message" in error
       ? String((error as { message: unknown }).message)

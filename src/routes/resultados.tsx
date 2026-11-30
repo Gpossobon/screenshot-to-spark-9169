@@ -27,7 +27,13 @@ function ResultsPage() {
   return (
     <PortalLayout>
       <PortalSection>
-        <SectionHeading as="h1" eyebrow="Pista" title="Resultados das provas" source={races.source} className="mb-8" />
+        <SectionHeading
+          as="h1"
+          eyebrow="Pista"
+          title="Resultados das provas"
+          source={races.source}
+          className="mb-8"
+        />
         <ResultsBoard races={races.items} teams={teams.items} />
       </PortalSection>
     </PortalLayout>

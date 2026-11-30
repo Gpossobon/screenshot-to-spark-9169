@@ -49,7 +49,10 @@ export function AddParticipantDialog({
     }
   }, [open]);
 
-  const search = useQuery({ ...participantSearchQueryOptions(query), enabled: open && query.length >= 2 });
+  const search = useQuery({
+    ...participantSearchQueryOptions(query),
+    enabled: open && query.length >= 2,
+  });
   const results = search.data ?? [];
   const spotsLeft = MAX_TEAM_SIZE - memberCount;
 
@@ -73,13 +76,16 @@ export function AddParticipantDialog({
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">Adicionar participante</DialogTitle>
           <DialogDescription>
-            Pesquise por nome ou matrícula. {spotsLeft === 1 ? "Resta 1 vaga" : `Restam ${spotsLeft} vagas`} na
-            equipe.
+            Pesquise por nome ou matrícula.{" "}
+            {spotsLeft === 1 ? "Resta 1 vaga" : `Restam ${spotsLeft} vagas`} na equipe.
           </DialogDescription>
         </DialogHeader>
 
         <div className="relative">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
           <Input
             autoFocus
             value={text}
@@ -95,7 +101,9 @@ export function AddParticipantDialog({
 
         <div aria-live="polite" className="min-h-24">
           {query.length < 2 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Digite pelo menos 2 caracteres.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Digite pelo menos 2 caracteres.
+            </p>
           ) : search.isPending ? (
             <p className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
               <Loader2 aria-hidden="true" className="size-4 animate-spin" /> Buscando participantes…
@@ -103,9 +111,15 @@ export function AddParticipantDialog({
           ) : search.isError ? (
             <FormAlert tone="error">{translateTeamError(search.error)}</FormAlert>
           ) : results.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Nenhum participante encontrado.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Nenhum participante encontrado.
+            </p>
           ) : (
-            <ul role="listbox" aria-label="Participantes encontrados" className="divide-y divide-border rounded-lg border border-border">
+            <ul
+              role="listbox"
+              aria-label="Participantes encontrados"
+              className="divide-y divide-border rounded-lg border border-border"
+            >
               {results.map((p) => {
                 const isMember = memberIds.includes(p.user_id);
                 const unavailable = isMember || p.in_team;
@@ -131,7 +145,11 @@ export function AddParticipantDialog({
                         <span className="block truncate font-semibold">{p.full_name}</span>
                         <span className="block text-xs text-muted-foreground">
                           Matrícula {p.ra}
-                          {isMember ? " • Já está na sua equipe" : p.in_team ? " • Já está em outra equipe" : ""}
+                          {isMember
+                            ? " • Já está na sua equipe"
+                            : p.in_team
+                              ? " • Já está em outra equipe"
+                              : ""}
                         </span>
                       </span>
                       {isSelected && <Check aria-hidden="true" className="size-5 text-primary" />}
@@ -143,14 +161,35 @@ export function AddParticipantDialog({
           )}
         </div>
 
+        <label className="space-y-2 text-sm font-semibold">
+          Identificador da conta do participante
+          <Input
+            aria-label="Identificador da conta do participante"
+            value={selected ?? ""}
+            onChange={(e) => setSelected(e.target.value.trim() || null)}
+          />
+        </label>
+
         {error && <FormAlert tone="error">{error}</FormAlert>}
 
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" className="h-11 rounded-full px-6" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            className="h-11 rounded-full px-6"
+            onClick={() => onOpenChange(false)}
+          >
             Cancelar
           </Button>
-          <Button className="h-11 rounded-full px-6" disabled={!selected || adding} onClick={handleAdd}>
-            {adding ? <Loader2 aria-hidden="true" className="animate-spin" /> : <UserPlus aria-hidden="true" />}
+          <Button
+            className="h-11 rounded-full px-6"
+            disabled={!selected || adding}
+            onClick={handleAdd}
+          >
+            {adding ? (
+              <Loader2 aria-hidden="true" className="animate-spin" />
+            ) : (
+              <UserPlus aria-hidden="true" />
+            )}
             Adicionar
           </Button>
         </DialogFooter>

@@ -11,7 +11,10 @@ export const Route = createFileRoute("/noticias/")({
   errorComponent: ApiPageError,
   notFoundComponent: ApiNotFound,
   head: () =>
-    portalHead("Notícias e comunicados", "Comunicados oficiais, avisos e novidades da MouseTrap Car Race."),
+    portalHead(
+      "Notícias e comunicados",
+      "Comunicados oficiais, avisos e novidades da MouseTrap Car Race.",
+    ),
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(portalQueries.news()),
   component: NewsPage,
 });
@@ -22,7 +25,13 @@ function NewsPage() {
   return (
     <PortalLayout>
       <PortalSection>
-        <SectionHeading as="h1" eyebrow="Paddock" title="Notícias e comunicados" source={news.source} className="mb-8" />
+        <SectionHeading
+          as="h1"
+          eyebrow="Paddock"
+          title="Notícias e comunicados"
+          source={news.source}
+          className="mb-8"
+        />
         <NewsGrid items={news.items} demo={news.source === "demo"} secondaryLimit={Infinity} />
       </PortalSection>
     </PortalLayout>

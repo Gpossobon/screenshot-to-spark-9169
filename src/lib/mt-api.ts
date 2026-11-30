@@ -25,7 +25,12 @@ export async function refreshCsrf() {
  * JSON call to the API. Returns `data`; throws ApiError otherwise.
  * Data-changing calls get a fresh CSRF token when none is stored or the stored one is rejected.
  */
-export async function apiJson<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function apiJson<T = unknown>(
+  path: string,
+  init: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  if (path === "/auth/register")
+    throw new Error("As contas já estão cadastradas. Use a troca de senha.");
   const method = init.method ?? "GET";
   const send = () =>
     apiFetch(path, {
@@ -36,8 +41,15 @@ export async function apiJson<T = unknown>(path: string, init: { method?: string
     });
   if (method !== "GET" && !getApiToken() && !path.startsWith("/auth/")) await refreshCsrf();
   let res = await send();
-  let payload = (await res.json().catch(() => null)) as { data?: T; error?: { code?: string; message?: string } } | null;
-  if (res.status === 403 && payload?.error?.code === "CSRF_VALIDATION_FAILED" && (await refreshCsrf())) {
+  let payload = (await res.json().catch(() => null)) as {
+    data?: T;
+    error?: { code?: string; message?: string };
+  } | null;
+  if (
+    res.status === 403 &&
+    payload?.error?.code === "CSRF_VALIDATION_FAILED" &&
+    (await refreshCsrf())
+  ) {
     res = await send();
     payload = (await res.json().catch(() => null)) as typeof payload;
   }

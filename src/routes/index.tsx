@@ -39,8 +39,6 @@ function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
-
-
   const emailError = touched.email ? validateEmail(email) : null;
   const passwordError = touched.password && !password ? "Informe sua senha." : null;
 
@@ -114,20 +112,25 @@ function LoginPage() {
           </Link>
         </div>
 
-        <Button type="submit" variant="race" size="auth" disabled={submitting} aria-busy={submitting}>
+        <Button
+          type="submit"
+          variant="race"
+          size="auth"
+          disabled={submitting}
+          aria-busy={submitting}
+        >
           {submitting && <Loader2 className="animate-spin" aria-hidden="true" />}
           {submitting ? "Entrando..." : "Entrar"}
         </Button>
       </form>
 
-
       <div className="mt-6 border-t border-border pt-4 short:mt-4 short:pt-3 text-[15px] font-semibold text-foreground">
-        Ainda não tem uma conta?{" "}
+        Precisa atualizar sua senha?{" "}
         <Link
-          to="/cadastro"
+          to="/trocar-senha"
           className="rounded text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Criar conta
+          Trocar senha
         </Link>
       </div>
     </AuthLayout>

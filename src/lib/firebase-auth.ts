@@ -37,7 +37,9 @@ export async function getCurrentUser(): Promise<AppUser | null> {
   }
 }
 
-export function forgetCurrentUser() { /* React Query caches are cleared by the caller. */ }
+export function forgetCurrentUser() {
+  /* React Query caches are cleared by the caller. */
+}
 
 export async function requireCurrentUser(): Promise<AppUser> {
   const user = await getCurrentUser();

@@ -1,3 +1,4 @@
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Crown, Info, Loader2, Trash2, Trophy, UserPlus, Users } from "lucide-react";
@@ -40,6 +41,8 @@ import { Link } from "@tanstack/react-router";
 import { Clock } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/minha-equipe")({
+  errorComponent: ApiPageError,
+  notFoundComponent: ApiNotFound,
   head: () => ({
     meta: [
       { title: "Minha Equipe | MouseTrap Car Race" },
@@ -156,14 +159,22 @@ function MyTeamPage() {
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 font-semibold",
-                  status.key === "full" ? "text-success" : status.key === "open" ? "text-brand" : "text-muted-foreground",
+                  status.key === "full"
+                    ? "text-success"
+                    : status.key === "open"
+                      ? "text-brand"
+                      : "text-muted-foreground",
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
                     "size-2 shrink-0 rounded-full",
-                    status.key === "full" ? "bg-success" : status.key === "open" ? "bg-brand" : "bg-muted-foreground",
+                    status.key === "full"
+                      ? "bg-success"
+                      : status.key === "open"
+                        ? "bg-brand"
+                        : "bg-muted-foreground",
                   )}
                 />
                 {status.label}
@@ -173,11 +184,21 @@ function MyTeamPage() {
         </section>
 
         {/* Team list */}
-        <section aria-labelledby="team-title" className="mt-6 rounded-xl border border-border bg-card">
+        <section
+          aria-labelledby="team-title"
+          className="mt-6 rounded-xl border border-border bg-card"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-7 sm:py-5">
             <h2 id="team-title" className="font-display text-xl font-bold sm:text-2xl">
               Sua equipe
             </h2>
+            {isCaptain && captain && (
+              <Button asChild variant="outline">
+                <Link to="/gestao" search={{ catalog: "equipes", id: captain.team_id }}>
+                  Editar equipe
+                </Link>
+              </Button>
+            )}
             {isCaptain && (
               <Button
                 className="h-11 rounded-full px-5 font-semibold"
@@ -205,8 +226,16 @@ function MyTeamPage() {
                       : "Quando um capitão adicionar você, a equipe dele aparecerá aqui."}
               </p>
               {canCreateTeam(captainStatus) ? (
-                <Button className="mt-6 h-11 rounded-full px-6 font-semibold" disabled={creating} onClick={handleCreate}>
-                  {creating ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Crown aria-hidden="true" />}
+                <Button
+                  className="mt-6 h-11 rounded-full px-6 font-semibold"
+                  disabled={creating}
+                  onClick={handleCreate}
+                >
+                  {creating ? (
+                    <Loader2 aria-hidden="true" className="animate-spin" />
+                  ) : (
+                    <Crown aria-hidden="true" />
+                  )}
                   Criar minha equipe
                 </Button>
               ) : captainStatus === "pending" ? (
@@ -218,7 +247,7 @@ function MyTeamPage() {
                   to="/completar-cadastro"
                   className="mt-6 rounded text-sm font-semibold text-muted-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Quero ser capitão
+                  Aprovação de capitães indisponível
                 </Link>
               )}
             </div>
@@ -232,7 +261,9 @@ function MyTeamPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">
                       {m.full_name}
-                      {m.user_id === user.id && <span className="font-normal text-muted-foreground"> (você)</span>}
+                      {m.user_id === user.id && (
+                        <span className="font-normal text-muted-foreground"> (você)</span>
+                      )}
                     </p>
                     {m.ra && <p className="text-sm text-muted-foreground">Matrícula {m.ra}</p>}
                   </div>
@@ -242,14 +273,16 @@ function MyTeamPage() {
                     </span>
                   ) : (
                     isCaptain && (
-                      <button
+                      <Button
                         type="button"
+                        disabled
+                        title="A API ainda não permite remover integrantes"
                         aria-label={`Remover ${m.full_name} da equipe`}
                         onClick={() => setToRemove(m)}
                         className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Trash2 aria-hidden="true" className="size-5" />
-                      </button>
+                      </Button>
                     )
                   )}
                 </li>
