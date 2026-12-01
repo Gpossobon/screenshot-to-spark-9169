@@ -1,8 +1,11 @@
 # Roadmap
-- [ ] Replace public signup with password change for existing accounts; keep /cadastro as a redirect and never call POST /auth/register.
-- [ ] Connect all README endpoints to the app: account/session, academic profiles, teams/integrants, events/news, race starts, catalogs, registrations and service health.
-- [ ] Restore account forms and API-verified private pages; remove direct Firestore calls.
-- [ ] Verify real API login, profile write/read, catalog and results through the app using a disposable test account.
+- [ ] Connect teams, members and registrations to corresponding screens with verified captain/admin permissions; block unavailable role-dependent actions.
+- [x] Replace public signup with password change for existing accounts; keep /cadastro as a redirect and never call POST /auth/register.
+- [x] Connect supported README endpoints to the app: account/session, academic profiles, teams/integrants, events/news, race starts, catalogs, registrations and service health.
+- [x] Restore existing-account recovery and API-verified private pages; remove direct Firestore calls.
+- [x] Verify password-change request via real API through desktop/mobile UI; unit-test confirmation contract and reject missing link codes.
+- [ ] Verify signed-in profile write/read and management flows — blocked: disposable API test credentials were lost when temporary storage restarted; the stored test account was previously rejected. A valid API test account is required; no real password requested.
+- [ ] Verify receipt of password email and final password update — blocked: requires access to an existing test account mailbox; request endpoint and confirmation contract are tested.
 - [ ] Load every team — blocked externally: GET /equipes returns five; README promises a complete unpaginated list.
 - [ ] Captain requests/approvals and approved-only creation — blocked externally: no approval/status/admin-identity endpoints in README. Never bypass approval.
 - [ ] Overall championship scoring — blocked externally: README supplies distances, DNS/no-show but no points or championship formula.

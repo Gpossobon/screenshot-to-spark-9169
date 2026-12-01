@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Eye, Pencil, Plus, RefreshCw, CheckCircle2 } from "lucide-react";
@@ -25,6 +25,7 @@ import {
   canCreateCatalog,
   canEditCatalog,
 } from "@/lib/api-catalog-config";
+import { isTeamCaptain } from "@/lib/api-permissions";
 import { portalHead } from "@/lib/portal-head";
 import { TeamHeader } from "@/components/team/TeamHeader";
 import { InstitutionalFooter } from "@/components/auth/InstitutionalFooter";
@@ -62,6 +63,7 @@ export const Route = createFileRoute("/_authenticated/gestao")({
   component: CatalogPage,
 });
 function CatalogPage() {
+  const { user } = Route.useRouteContext();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const client = useQueryClient();
@@ -87,6 +89,9 @@ function CatalogPage() {
     },
     retry: false,
   });
+  const canManageTeam = catalog === "equipes" && isTeamCaptain(detail.data, user.id);
+  const canEdit =
+    canEditCatalog(catalog) && (canManageTeam || (catalog === "alunos" && id === user.id));
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -155,13 +160,23 @@ function CatalogPage() {
           >
             <RefreshCw />
           </Button>
-          {canCreateCatalog(catalog) && (
+          {canCreateCatalog(catalog) && catalog === "alunos" && (
             <Button onClick={() => setCreating(true)}>
               <Plus />
               Novo registro
             </Button>
           )}
         </div>
+        {(catalog === "noticias" || catalog === "largadas") && (
+          <p className="mb-5 text-sm text-muted-foreground">
+            A criação exige acesso de administrador confirmado pela API.
+          </p>
+        )}
+        {catalog === "inscricoes" && (
+          <Button asChild variant="outline" className="mb-5">
+            <Link to="/inscricoes">Gerenciar inscrições</Link>
+          </Button>
+        )}
         {catalog === "equipes" && (
           <p className="mb-5 text-sm text-muted-foreground">
             Criação de equipes indisponível enquanto o serviço de aprovação de capitães não estiver
@@ -249,7 +264,7 @@ function CatalogPage() {
           <section className="mt-8 border-t border-border pt-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-xl font-bold">Detalhes do registro</h2>
-              {canEditCatalog(catalog) && detail.data && (
+              {canEdit && detail.data && (
                 <Button variant="outline" onClick={() => setEditing(true)}>
                   <Pencil />
                   Editar
@@ -297,16 +312,24 @@ function CatalogPage() {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Button variant="outline" onClick={() => setAdding(true)}>
-                    <Plus />
-                    Adicionar integrante
-                  </Button>
-                  <Button variant="outline" onClick={() => setReplacing(true)}>
-                    <Pencil />
-                    Substituir integrante
-                  </Button>
-                </div>
+                {canManageTeam && (
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Button variant="outline" onClick={() => setAdding(true)}>
+                      <Plus />
+                      Adicionar integrante
+                    </Button>
+                    <Button variant="outline" onClick={() => setReplacing(true)}>
+                      <Pencil />
+                      Substituir integrante
+                    </Button>
+                  </div>
+                )}
+                {!canManageTeam && (
+                  <p className="mt-4 text-muted-foreground">
+                    Somente o capitão desta equipe ou um administrador confirmado pode alterar
+                    integrantes.
+                  </p>
+                )}
               </div>
             )}
             {catalog === "inscricoes" && (
@@ -371,7 +394,7 @@ function CatalogPage() {
         </DialogContent>
       </Dialog>
       <Dialog
-        open={adding || replacing}
+        open={canManageTeam && (adding || replacing)}
         onOpenChange={(v) => {
           if (!v) {
             setAdding(false);

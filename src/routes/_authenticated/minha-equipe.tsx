@@ -1,7 +1,7 @@
 import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Crown, Info, Loader2, Trash2, Trophy, UserPlus, Users } from "lucide-react";
+import { Crown, Info, Loader2, Trash2, Trophy, UserPlus, Users, Pencil } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { InstitutionalFooter } from "@/components/auth/InstitutionalFooter";
@@ -23,6 +23,8 @@ import { academicProfileQueryOptions } from "@/lib/academic-profile-queries";
 import {
   addTeamMember,
   createMyTeam,
+  myTeamDetailsQuery,
+  replaceTeamMember,
   myTeamKey,
   myTeamQueryOptions,
   removeTeamMember,
@@ -39,6 +41,8 @@ import { cn } from "@/lib/utils";
 import { canCreateTeam, myCaptainStatusQueryOptions } from "@/lib/captain-requests";
 import { Link } from "@tanstack/react-router";
 import { Clock } from "lucide-react";
+import { isTeamCaptain } from "@/lib/api-permissions";
+import { field } from "@/lib/mt-api";
 
 export const Route = createFileRoute("/_authenticated/minha-equipe")({
   errorComponent: ApiPageError,
@@ -69,6 +73,7 @@ export const Route = createFileRoute("/_authenticated/minha-equipe")({
     }
     await Promise.all([
       context.queryClient.ensureQueryData(myTeamQueryOptions(context.user.id)),
+      context.queryClient.ensureQueryData(myTeamDetailsQuery(context.user.id)),
       context.queryClient.ensureQueryData(myCaptainStatusQueryOptions(context.user.id)),
     ]);
   },
@@ -81,16 +86,25 @@ function MyTeamPage() {
   const { data: members } = useSuspenseQuery(myTeamQueryOptions(user.id));
   const { data: captainStatus } = useSuspenseQuery(myCaptainStatusQueryOptions(user.id));
 
+  const { data: team } = useSuspenseQuery(myTeamDetailsQuery(user.id));
+  const [replacement, setReplacement] = useState<TeamMember | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [toRemove, setToRemove] = useState<TeamMember | null>(null);
   const [removing, setRemoving] = useState(false);
 
   const captain = members.find((m) => m.role === "captain");
-  const isCaptain = captain?.user_id === user.id;
+  const isCaptain = isTeamCaptain(team, user.id);
   const count = members.length;
   const status = teamStatus(count);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: myTeamKey(user.id) });
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: myTeamKey(user.id) }),
+      queryClient.invalidateQueries({ queryKey: ["my-team-details"] }),
+      queryClient.invalidateQueries({ queryKey: ["api-catalog", "equipes"] }),
+      queryClient.invalidateQueries({ queryKey: ["api-integrantes"] }),
+      queryClient.invalidateQueries({ queryKey: ["api-team"] }),
+    ]);
 
   async function handleCreate() {
     setCreating(true);
@@ -149,7 +163,7 @@ function MyTeamPage() {
           />
           <SummaryItem
             icon={<Crown aria-hidden="true" className="size-6 sm:size-7" />}
-            value={captain ? captain.full_name : "—"}
+            value={captain ? captain.full_name : team ? field(team, "capitao") : "—"}
             label="Capitão"
           />
           <SummaryItem
@@ -192,11 +206,16 @@ function MyTeamPage() {
             <h2 id="team-title" className="font-display text-xl font-bold sm:text-2xl">
               Sua equipe
             </h2>
-            {isCaptain && captain && (
+            {isCaptain && team && (
               <Button asChild variant="outline">
-                <Link to="/gestao" search={{ catalog: "equipes", id: captain.team_id }}>
+                <Link to="/gestao" search={{ catalog: "equipes", id: field(team, "id") }}>
                   Editar equipe
                 </Link>
+              </Button>
+            )}
+            {team && (
+              <Button asChild variant="outline">
+                <Link to="/inscricoes">Inscrições</Link>
               </Button>
             )}
             {isCaptain && (
@@ -273,16 +292,27 @@ function MyTeamPage() {
                     </span>
                   ) : (
                     isCaptain && (
-                      <Button
-                        type="button"
-                        disabled
-                        title="A API ainda não permite remover integrantes"
-                        aria-label={`Remover ${m.full_name} da equipe`}
-                        onClick={() => setToRemove(m)}
-                        className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Trash2 aria-hidden="true" className="size-5" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Substituir ${m.full_name}`}
+                          title="Substituir participante"
+                          onClick={() => setReplacement(m)}
+                        >
+                          <Pencil className="size-5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          disabled
+                          title="A API ainda não permite remover integrantes"
+                          aria-label={`Remover ${m.full_name} da equipe`}
+                          onClick={() => setToRemove(m)}
+                          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Trash2 aria-hidden="true" className="size-5" />
+                        </Button>
+                      </div>
                     )
                   )}
                 </li>
@@ -292,7 +322,7 @@ function MyTeamPage() {
 
           {count > 0 && !isCaptain && (
             <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground sm:px-7">
-              Somente o capitão pode adicionar ou remover integrantes.
+              Somente o capitão ou um administrador confirmado pode alterar os integrantes.
             </p>
           )}
         </section>
@@ -323,6 +353,23 @@ function MyTeamPage() {
         />
       )}
 
+      {isCaptain && (
+        <AddParticipantDialog
+          open={!!replacement}
+          onOpenChange={(o) => {
+            if (!o) setReplacement(null);
+          }}
+          memberIds={members.map((m) => m.user_id)}
+          memberCount={count}
+          replacingName={replacement?.full_name || "participante"}
+          onAdd={async (uid) => {
+            if (!replacement) return;
+            await replaceTeamMember(replacement.user_id, uid);
+            await refresh();
+            toast.success("Participante substituído.");
+          }}
+        />
+      )}
       <AlertDialog open={!!toRemove} onOpenChange={(o) => !o && !removing && setToRemove(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -27,7 +27,7 @@ export const Route = createFileRoute("/noticias/$id")({
         loaderData?.title || "Notícia",
         loaderData?.summary || "Comunicados da MouseTrap Car Race.",
       ).meta,
-      ...(loaderData?.image
+      ...(loaderData?.image?.startsWith("https://")
         ? [
             { property: "og:image", content: loaderData.image },
             { name: "twitter:image", content: loaderData.image },

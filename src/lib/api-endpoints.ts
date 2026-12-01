@@ -1,3 +1,5 @@
+import { requireTeamManager, requireVerifiedAdmin } from "./api-permissions";
+import { requireCurrentUser } from "./firebase-auth";
 import { MAX_TEAM_SIZE } from "./team-rules";
 import { apiJson, field, list, type Raw } from "./mt-api";
 import { queryOptions } from "@tanstack/react-query";
@@ -45,10 +47,7 @@ export const startsByTeamQuery = (id: string) =>
     retry: false,
   });
 async function validateMemberChange(id: string, uid: string, replacement?: string) {
-  const [team, teams] = await Promise.all([
-    apiJson<Raw>(`/equipes/${encodeURIComponent(id)}`),
-    apiJson<Raw[]>("/equipes"),
-  ]);
+  const [team, teams] = await Promise.all([requireTeamManager(id), apiJson<Raw[]>("/equipes")]);
   const captain = field(team, "capitao");
   const members = Array.isArray(team["integrantes"])
     ? team["integrantes"].map(String).map((s) => s.trim())
@@ -57,6 +56,8 @@ async function validateMemberChange(id: string, uid: string, replacement?: strin
   if (ids.has(uid)) throw new Error("ALREADY_MEMBER");
   if (!replacement && ids.size >= MAX_TEAM_SIZE) throw new Error("TEAM_FULL");
   if (replacement === captain) throw new Error("IS_CAPTAIN");
+  if (replacement && !ids.has(replacement))
+    throw new Error("O participante não pertence a esta equipe.");
   if (
     list(teams).some(
       (t) =>
@@ -81,12 +82,32 @@ export async function replaceMember(id: string, previous: string, user_id: strin
     body: { user_id },
   });
 }
+export async function createRegistration(event_id: string, team_id: string) {
+  if (!event_id || !team_id) throw new Error("Selecione o evento e a equipe.");
+  await requireTeamManager(team_id);
+  return apiJson<Raw>("/inscricoes", { method: "POST", body: { event_id, team_id } });
+}
 export const createRecord = (catalog: Catalog, body: Raw) => {
   if (catalog === "equipes") throw new Error("CAPTAIN_NOT_APPROVED");
-  return apiJson<Raw>(`/${catalog}`, { method: "POST", body });
+  if (catalog === "noticias" || catalog === "largadas") requireVerifiedAdmin();
+  if (catalog === "inscricoes")
+    return createRegistration(field(body, "event_id"), field(body, "team_id"));
+  if (catalog !== "alunos") throw new Error("Esta criação não é disponibilizada pela API.");
+  return requireCurrentUser().then(() => apiJson<Raw>(`/${catalog}`, { method: "POST", body }));
 };
 export const updateRecord = (catalog: Catalog, id: string, body: Raw) => {
   if (catalog === "inscricoes")
     throw new Error("A API ainda não permite confirmar presença nas inscrições.");
-  return apiJson<Raw>(`/${catalog}/${encodeURIComponent(id)}`, { method: "PUT", body });
+  if (catalog !== "alunos" && catalog !== "equipes")
+    throw new Error("Esta edição não é disponibilizada pela API.");
+  return (async () => {
+    if (catalog === "equipes") {
+      await requireTeamManager(id);
+      if ("capitao" in body) requireVerifiedAdmin();
+    } else {
+      const me = await requireCurrentUser();
+      if (me.id !== id) requireVerifiedAdmin();
+    }
+    return apiJson<Raw>(`/${catalog}/${encodeURIComponent(id)}`, { method: "PUT", body });
+  })();
 };

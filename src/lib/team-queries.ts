@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { requireCurrentUser } from "./firebase-auth";
 import { apiJson, field, list, type Raw } from "./mt-api";
-import { MAX_TEAM_SIZE } from "./team-rules";
+import { addMember, replaceMember } from "./api-endpoints";
 
 export type TeamMember = {
   team_id: string;
@@ -29,6 +29,8 @@ export async function getMyApiTeam() {
   const teams = list(await apiJson("/equipes"));
   return teams.find((t) => belongsToTeam(t, user.id)) ?? null;
 }
+export const myTeamDetailsQuery = (uid: string) =>
+  queryOptions({ queryKey: ["my-team-details", uid], queryFn: getMyApiTeam, retry: false });
 export const myTeamQueryOptions = (userId: string) =>
   queryOptions({
     queryKey: myTeamKey(userId),
@@ -93,17 +95,14 @@ export async function createMyTeam() {
   throw new Error("CAPTAIN_NOT_APPROVED");
 }
 export async function addTeamMember(userId: string) {
-  const me = await requireCurrentUser();
   const team = await getMyApiTeam();
-  if (!team || field(team, "capitao") !== me.id) throw new Error("NOT_CAPTAIN");
-  const ids = Array.isArray(team["integrantes"]) ? team["integrantes"] : [];
-  const count = new Set([me.id, ...ids]).size;
-  if (count >= MAX_TEAM_SIZE) throw new Error("TEAM_FULL");
-  if (ids.includes(userId)) throw new Error("ALREADY_MEMBER");
-  await apiJson(`/equipes/${encodeURIComponent(field(team, "id"))}/integrantes`, {
-    method: "POST",
-    body: { user_id: userId },
-  });
+  if (!team) throw new Error("NOT_CAPTAIN");
+  await addMember(field(team, "id"), userId);
+}
+export async function replaceTeamMember(previous: string, userId: string) {
+  const team = await getMyApiTeam();
+  if (!team) throw new Error("NOT_CAPTAIN");
+  await replaceMember(field(team, "id"), previous, userId);
 }
 /** README has no removal endpoint; PUT replaces a member, it does not remove one. */
 export async function removeTeamMember(_userId: string) {

@@ -23,6 +23,7 @@ import { Route as VerificarEmailRouteImport } from './routes/verificar-email'
 import { Route as AuthenticatedAprovacoesRouteImport } from './routes/_authenticated/aprovacoes'
 import { Route as AuthenticatedCompletarCadastroRouteImport } from './routes/_authenticated/completar-cadastro'
 import { Route as AuthenticatedGestaoRouteImport } from './routes/_authenticated/gestao'
+import { Route as AuthenticatedInscricoesRouteImport } from './routes/_authenticated/inscricoes'
 import { Route as AuthenticatedMinhaEquipeRouteImport } from './routes/_authenticated/minha-equipe'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as EquipesIndexRouteImport } from './routes/equipes.index'
@@ -101,6 +102,11 @@ const AuthenticatedGestaoRoute = AuthenticatedGestaoRouteImport.update({
   path: '/gestao',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedInscricoesRoute = AuthenticatedInscricoesRouteImport.update({
+  id: '/inscricoes',
+  path: '/inscricoes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMinhaEquipeRoute =
   AuthenticatedMinhaEquipeRouteImport.update({
     id: '/minha-equipe',
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
   '/gestao': typeof AuthenticatedGestaoRoute
+  '/inscricoes': typeof AuthenticatedInscricoesRoute
   '/minha-equipe': typeof AuthenticatedMinhaEquipeRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
   '/gestao': typeof AuthenticatedGestaoRoute
+  '/inscricoes': typeof AuthenticatedInscricoesRoute
   '/minha-equipe': typeof AuthenticatedMinhaEquipeRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/_authenticated/aprovacoes': typeof AuthenticatedAprovacoesRoute
   '/_authenticated/completar-cadastro': typeof AuthenticatedCompletarCadastroRoute
   '/_authenticated/gestao': typeof AuthenticatedGestaoRoute
+  '/_authenticated/inscricoes': typeof AuthenticatedInscricoesRoute
   '/_authenticated/minha-equipe': typeof AuthenticatedMinhaEquipeRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/equipes/$slug': typeof EquipesSlugRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/aprovacoes'
     | '/completar-cadastro'
     | '/gestao'
+    | '/inscricoes'
     | '/minha-equipe'
     | '/painel'
     | '/equipes/$slug'
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | '/aprovacoes'
     | '/completar-cadastro'
     | '/gestao'
+    | '/inscricoes'
     | '/minha-equipe'
     | '/painel'
     | '/equipes/$slug'
@@ -267,6 +278,7 @@ export interface FileRouteTypes {
     | '/_authenticated/aprovacoes'
     | '/_authenticated/completar-cadastro'
     | '/_authenticated/gestao'
+    | '/_authenticated/inscricoes'
     | '/_authenticated/minha-equipe'
     | '/_authenticated/painel'
     | '/equipes/$slug'
@@ -395,6 +407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGestaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/inscricoes': {
+      id: '/_authenticated/inscricoes'
+      path: '/inscricoes'
+      fullPath: '/inscricoes'
+      preLoaderRoute: typeof AuthenticatedInscricoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/minha-equipe': {
       id: '/_authenticated/minha-equipe'
       path: '/minha-equipe'
@@ -451,6 +470,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAprovacoesRoute: typeof AuthenticatedAprovacoesRoute
   AuthenticatedCompletarCadastroRoute: typeof AuthenticatedCompletarCadastroRoute
   AuthenticatedGestaoRoute: typeof AuthenticatedGestaoRoute
+  AuthenticatedInscricoesRoute: typeof AuthenticatedInscricoesRoute
   AuthenticatedMinhaEquipeRoute: typeof AuthenticatedMinhaEquipeRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
 }
@@ -459,6 +479,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAprovacoesRoute: AuthenticatedAprovacoesRoute,
   AuthenticatedCompletarCadastroRoute: AuthenticatedCompletarCadastroRoute,
   AuthenticatedGestaoRoute: AuthenticatedGestaoRoute,
+  AuthenticatedInscricoesRoute: AuthenticatedInscricoesRoute,
   AuthenticatedMinhaEquipeRoute: AuthenticatedMinhaEquipeRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
 }
