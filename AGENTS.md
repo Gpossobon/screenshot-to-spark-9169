@@ -26,3 +26,7 @@
 - `firebase-auth.ts` is a browser-safe API compatibility module whose identity comes only from GET /auth/me; private pages validate that session and never treat CSRF storage as identity.
 - Catalog reads and permitted writes share `api-endpoints.ts` and the authenticated /gestao screen so README endpoints remain discoverable without duplicating transport.
 - Password-change and recovery screens share `PasswordChangeForm.tsx` and `password-recovery.ts`; /cadastro redirects to /trocar-senha, and confirmation uses the API email-link oobCode rather than a fabricated signed-in password endpoint.
+
+- Team mutations use `api-permissions.ts` to re-read GET /auth/me and the target team before writing; the API remains the authorization authority, and unverified admin-only operations fail closed.
+- `/inscricoes` owns event/team selection, POST registration and detail reads; member addition/replacement stays on Minha Equipe and team editing opens the scoped /gestao record to avoid unrestricted write forms.
+- Never request GET /alunos or another user's academic record without API-verified admin identity; member selection uses explicit account IDs because the README provides no captain-safe participant search.

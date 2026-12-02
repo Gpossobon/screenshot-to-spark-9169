@@ -1,10 +1,12 @@
 # Roadmap
-- [ ] Connect teams, members and registrations to corresponding screens with verified captain/admin permissions; block unavailable role-dependent actions.
+- [ ] Recognize existing administrators via API-verified identity — blocked: admins already exist in API database, but README exposes neither verified admin status nor a role endpoint. Do not recreate accounts or infer roles.
+- [x] Connect teams, members and registrations to corresponding screens; revalidate captain identity/target team on every permitted write and block unverified admin-only actions.
+- [x] Test captain team editing, member addition/replacement, registration and detail readback in browser fixtures; verify members cannot write even via direct management URLs; 78 automated tests pass.
 - [x] Replace public signup with password change for existing accounts; keep /cadastro as a redirect and never call POST /auth/register.
 - [x] Connect supported README endpoints to the app: account/session, academic profiles, teams/integrants, events/news, race starts, catalogs, registrations and service health.
 - [x] Restore existing-account recovery and API-verified private pages; remove direct Firestore calls.
 - [x] Verify password-change request via real API through desktop/mobile UI; unit-test confirmation contract and reject missing link codes.
-- [ ] Verify signed-in profile write/read and management flows — blocked: disposable API test credentials were lost when temporary storage restarted; the stored test account was previously rejected. A valid API test account is required; no real password requested.
+- [ ] Verify signed-in flows with real API — blocked: existing MT_TEST account returns HTTP 401 on login (rechecked in browser). Tests with simulated API responses pass, but real writes are not verified; requires valid disposable test credentials.
 - [ ] Verify receipt of password email and final password update — blocked: requires access to an existing test account mailbox; request endpoint and confirmation contract are tested.
 - [ ] Load every team — blocked externally: GET /equipes returns five; README promises a complete unpaginated list.
 - [ ] Captain requests/approvals and approved-only creation — blocked externally: no approval/status/admin-identity endpoints in README. Never bypass approval.

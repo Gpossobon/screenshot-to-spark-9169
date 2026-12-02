@@ -11,12 +11,6 @@ export type TeamMember = {
   role: string;
   joined_at: string;
 };
-export type ParticipantResult = {
-  user_id: string;
-  full_name: string;
-  ra: string;
-  in_team: boolean;
-};
 export const myTeamKey = (userId: string) => ["my-team", userId] as const;
 export function belongsToTeam(t: Raw, uid: string) {
   return (
@@ -49,45 +43,27 @@ export const myTeamQueryOptions = (userId: string) =>
         role: field(r, "idGoogle", "user_id", "id") === captainId ? "captain" : "member",
         joined_at: "",
       }));
-      if (!members.some((m) => m.user_id === captainId) && captainId === userId) {
-        const me = await apiJson<{ profile: Raw | null }>("/auth/me");
-        members.unshift({
+      const declaredIds = new Set(
+        [
+          captainId,
+          ...(Array.isArray(team["integrantes"])
+            ? team["integrantes"].filter((id): id is string => typeof id === "string")
+            : []),
+        ].filter(Boolean),
+      );
+      for (const uid of declaredIds) {
+        if (members.some((m) => m.user_id === uid)) continue;
+        const me = uid === userId ? await apiJson<{ profile: Raw | null }>("/auth/me") : null;
+        members.push({
           team_id: teamId,
-          user_id: captainId,
-          full_name: me.profile ? field(me.profile, "nome") : "Capitão",
-          ra: me.profile ? field(me.profile, "ra") : "",
-          role: "captain",
+          user_id: uid,
+          full_name: me?.profile ? field(me.profile, "nome") : uid,
+          ra: me?.profile ? field(me.profile, "ra") : "",
+          role: uid === captainId ? "captain" : "member",
           joined_at: "",
         });
       }
       return members;
-    },
-  });
-export const participantSearchQueryOptions = (q: string) =>
-  queryOptions({
-    queryKey: ["participant-search", q],
-    enabled: q.trim().length >= 2,
-    retry: false,
-    queryFn: async (): Promise<ParticipantResult[]> => {
-      const user = await requireCurrentUser();
-      const [alunos, teams] = await Promise.all([apiJson("/alunos"), apiJson("/equipes")]);
-      const term = q.trim().toLocaleLowerCase("pt-BR");
-      return list(alunos)
-        .filter(
-          (a) =>
-            field(a, "nome").toLocaleLowerCase("pt-BR").includes(term) ||
-            field(a, "ra").includes(term),
-        )
-        .map((a) => {
-          const uid = field(a, "idGoogle", "id");
-          return {
-            user_id: uid,
-            full_name: field(a, "nome"),
-            ra: field(a, "ra"),
-            in_team: list(teams).some((t) => belongsToTeam(t, uid)),
-          };
-        })
-        .filter((a) => a.user_id && a.user_id !== user.id);
     },
   });
 /** Preserves approved-only creation: the API contract has no approval status yet. */

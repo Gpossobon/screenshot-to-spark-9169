@@ -19,13 +19,22 @@ export const catalogKey = (catalog: Catalog) => ["api-catalog", catalog] as cons
 export const catalogQuery = (catalog: Catalog) =>
   queryOptions({
     queryKey: catalogKey(catalog),
-    queryFn: () => apiJson<Raw[]>(`/${catalog}`),
+    queryFn: () => {
+      if (catalog === "alunos") requireVerifiedAdmin();
+      return apiJson<Raw[]>(`/${catalog}`);
+    },
     retry: false,
   });
 export const recordQuery = (catalog: Catalog, id: string) =>
   queryOptions({
     queryKey: [...catalogKey(catalog), id],
-    queryFn: () => apiJson<Raw>(`/${catalog}/${encodeURIComponent(id)}`),
+    queryFn: async () => {
+      if (catalog === "alunos") {
+        const me = await requireCurrentUser();
+        if (me.id !== id) requireVerifiedAdmin();
+      }
+      return apiJson<Raw>(`/${catalog}/${encodeURIComponent(id)}`);
+    },
     retry: false,
   });
 export const membersQuery = (id: string) =>

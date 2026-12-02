@@ -59,7 +59,15 @@ describe("README API contract", () => {
     const mock = vi
       .fn()
       .mockImplementation((path: string) =>
-        Promise.resolve(reply(path.endsWith("/equipes/t1") ? team : [team])),
+        Promise.resolve(
+          reply(
+            path.endsWith("/auth/me")
+              ? { user: { uid: "u1" }, profile: null }
+              : path.endsWith("/equipes/t1")
+                ? team
+                : [team],
+          ),
+        ),
       );
     vi.stubGlobal("fetch", mock);
     await expect(addMember("t1", "u6")).rejects.toThrow("TEAM_FULL");
