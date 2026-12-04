@@ -7,8 +7,7 @@ const UPSTREAM = "https://apimousetrap.enki.dev.br";
  * cross-site session cookie (preview runs in an iframe), so the relay hands
  * the cookie pairs back as `X-MT-Session` and turns that header into `Cookie`.
  */
-async function relay(request: Request, splat: string | undefined) {
-  const url = new URL(request.url);
+export function createRelayHeaders(request: Request) {
   const headers = new Headers();
   for (const name of ["content-type", "x-csrf-token", "accept"]) {
     const v = request.headers.get(name);
@@ -16,9 +15,13 @@ async function relay(request: Request, splat: string | undefined) {
   }
   const session = request.headers.get("x-mt-session");
   if (session) headers.set("cookie", session);
-  const origin = request.headers.get("origin") ?? url.origin;
-  headers.set("origin", origin);
+  // This is a server-to-server call; the preview's changing browser Origin is not forwarded.
+  return headers;
+}
 
+async function relay(request: Request, splat: string | undefined) {
+  const url = new URL(request.url);
+  const headers = createRelayHeaders(request);
   const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
   const init: RequestInit = { method: request.method, headers, redirect: "manual" };
   if (body !== undefined) init.body = body;

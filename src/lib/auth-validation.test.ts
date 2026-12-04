@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { checkPassword, isPasswordValid, translateAuthError as tr, validateEmail } from "./auth-validation";
+import {
+  checkPassword,
+  getLoginErrorMessage,
+  isPasswordValid,
+  translateAuthError as tr,
+  validateEmail,
+} from "./auth-validation";
 
 describe("password rules", () => {
   it("requires at least 7 characters", () => {
@@ -30,6 +36,18 @@ describe("email validation", () => {
   });
 });
 
+
+describe("API login errors", () => {
+  it.each(["api-login-400", "api-login-401"])("reports invalid credentials for %s", (code) => {
+    expect(getLoginErrorMessage(new Error(code))).toBe("E-mail ou senha incorretos.");
+  });
+
+  it("does not blame credentials when the API rejects the request origin", () => {
+    expect(getLoginErrorMessage(new Error("api-login-403"))).toBe(
+      "Não foi possível entrar agora. Tente novamente.",
+    );
+  });
+});
 
 describe("Firebase auth errors", () => {
   it("translates wrong credentials", () => {

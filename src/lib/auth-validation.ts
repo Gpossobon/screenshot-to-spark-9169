@@ -50,6 +50,13 @@ export function validateFullName(value: string): string | null {
   return r.success ? null : (r.error.issues[0]?.message ?? "Campo inválido.");
 }
 
+export function getLoginErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  return ["api-login-400", "api-login-401"].includes(message)
+    ? "E-mail ou senha incorretos."
+    : "Não foi possível entrar agora. Tente novamente.";
+}
+
 /** Translate auth service errors into clear Portuguese messages. */
 export function translateAuthError(error: unknown): string {
   const message =

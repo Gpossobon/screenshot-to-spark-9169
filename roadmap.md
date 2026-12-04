@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Retest the reported real-account login through the UI: removed forwarding of the changing browser Origin, stopped mapping HTTP 403 to invalid credentials, and confirmed the API now reaches an HTTP 502 availability failure.
 - [x] Confirm login sends POST to API /auth/login with exactly email and password, preserves CSRF/session handling and works through the UI; unit tests and browser fixture passed (no real account used).
 - [ ] Recognize existing administrators via API-verified identity — blocked: admins already exist in API database, but README exposes neither verified admin status nor a role endpoint. Do not recreate accounts or infer roles.
 - [x] Connect teams, members and registrations to corresponding screens; revalidate captain identity/target team on every permitted write and block unverified admin-only actions.
@@ -7,7 +8,7 @@
 - [x] Connect supported README endpoints to the app: account/session, academic profiles, teams/integrants, events/news, race starts, catalogs, registrations and service health.
 - [x] Restore existing-account recovery and API-verified private pages; remove direct Firestore calls.
 - [x] Verify password-change request via real API through desktop/mobile UI; unit-test confirmation contract and reject missing link codes.
-- [ ] Verify signed-in flows with real API — blocked: existing MT_TEST account returns HTTP 401 on login (rechecked in browser). Tests with simulated API responses pass, but real writes are not verified; requires valid disposable test credentials.
+- [ ] Verify signed-in flows with real API — blocked externally: the reported account's login now passes the origin check but the API returns HTTP 502. Tests with simulated API responses pass, but real session reads and writes remain unverified until the API is available.
 - [ ] Verify receipt of password email and final password update — blocked: requires access to an existing test account mailbox; request endpoint and confirmation contract are tested.
 - [ ] Load every team — blocked externally: GET /equipes returns five; README promises a complete unpaginated list.
 - [ ] Captain requests/approvals and approved-only creation — blocked externally: no approval/status/admin-identity endpoints in README. Never bypass approval.

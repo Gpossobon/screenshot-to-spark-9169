@@ -5,7 +5,7 @@ import { AuthField } from "@/components/auth/AuthField";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { Button } from "@/components/ui/button";
-import { validateEmail } from "@/lib/auth-validation";
+import { getLoginErrorMessage, validateEmail } from "@/lib/auth-validation";
 import { signIn } from "@/lib/firebase-auth";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -54,12 +54,7 @@ function LoginPage() {
       await navigate({ to: "/minha-equipe", replace: true });
     } catch (error) {
       setSubmitting(false);
-      const msg = error instanceof Error ? error.message : "";
-      setFormError(
-        ["api-login-400", "api-login-401", "api-login-403"].includes(msg)
-          ? "E-mail ou senha incorretos."
-          : "Não foi possível entrar agora. Tente novamente.",
-      );
+      setFormError(getLoginErrorMessage(error));
       return;
     }
     setSubmitting(false);
