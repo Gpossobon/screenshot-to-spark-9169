@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Confirm login sends POST to API /auth/login with exactly email and password, preserves CSRF/session handling and works through the UI; unit tests and browser fixture passed (no real account used).
 - [ ] Recognize existing administrators via API-verified identity — blocked: admins already exist in API database, but README exposes neither verified admin status nor a role endpoint. Do not recreate accounts or infer roles.
 - [x] Connect teams, members and registrations to corresponding screens; revalidate captain identity/target team on every permitted write and block unverified admin-only actions.
 - [x] Test captain team editing, member addition/replacement, registration and detail readback in browser fixtures; verify members cannot write even via direct management URLs; 78 automated tests pass.
