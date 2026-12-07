@@ -1,4 +1,4 @@
-﻿import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Eye, Pencil, Plus, RefreshCw, CheckCircle2, Trash2 } from "lucide-react";
@@ -134,7 +134,7 @@ function CatalogPage() {
             {health.data
               ? "ServiÃ§o disponÃ­vel"
               : health.isPending
-                ? "Verificando serviÃ§oâ€¦"
+                ? "Verificando serviço…"
                 : "ServiÃ§o indisponÃ­vel"}
           </span>
         </div>
@@ -177,7 +177,7 @@ function CatalogPage() {
         {(catalog === "noticias" || catalog === "largadas" || catalog === "eventos") && (
           <p className="mb-5 text-sm text-muted-foreground">
             {catalog === "largadas"
-              ? "Edite a distância e a rodada do resultado. A ordem da prova é recalculada automaticamente pela distância; não é necessário editar uma classificação separada."
+              ? "Edite a dist�ncia e a rodada do resultado. A ordem da prova é recalculada automaticamente pela dist�ncia; não é necessário editar uma classificação separada."
               : catalog === "eventos"
                 ? "Edite os dados do evento e a lista de horários da programação."
                 : "Administradores podem criar, editar e excluir notícias publicadas no portal."}
@@ -299,7 +299,7 @@ function CatalogPage() {
               )}
             </div>
             {detail.isPending ? (
-              <p className="mt-5 text-muted-foreground">Carregandoâ€¦</p>
+              <p className="mt-5 text-muted-foreground">Carregando…</p>
             ) : detail.error ? (
               <p className="mt-5 text-destructive" role="alert">
                 {detail.error.message}
@@ -322,7 +322,7 @@ function CatalogPage() {
                           ? v
                             ? "Sim"
                             : "NÃ£o"
-                          : String(v ?? "â€”")}
+                          : String(v ?? "—")}
                     </dd>
                   </div>
                 ))}
@@ -386,7 +386,7 @@ function CatalogPage() {
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {creating ? "Novo registro" : "Editar registro"} Â· {catalogLabels[catalog]}
+              {creating ? "Novo registro" : "Editar registro"} · {catalogLabels[catalog]}
             </DialogTitle>
           </DialogHeader>
           <RecordForm

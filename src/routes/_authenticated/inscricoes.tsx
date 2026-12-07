@@ -1,4 +1,4 @@
-﻿import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Loader2, Plus, Eye, RefreshCw } from "lucide-react";
@@ -202,7 +202,7 @@ function RegistrationsPage() {
             </DialogDescription>
           </DialogHeader>
           {detail.isPending ? (
-            <p>Carregandoâ€¦</p>
+            <p>Carregando…</p>
           ) : detail.error ? (
             <FormAlert tone="error">{detail.error.message}</FormAlert>
           ) : (

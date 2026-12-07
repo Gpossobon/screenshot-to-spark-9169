@@ -1,9 +1,9 @@
-﻿<!-- LOVABLE:BEGIN -->
+<!-- LOVABLE:BEGIN -->
 
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history â€” force pushing, or rebasing/amending/squashing commits
-> that are already pushed â€” as it rewrites history on Lovable's side and the
+> published git history — force pushing, or rebasing/amending/squashing commits
+> that are already pushed — as it rewrites history on Lovable's side and the
 > user will likely lose their project history.
 >
 > Commits you push to the connected branch sync back to Lovable and show up in
@@ -14,11 +14,11 @@
 ## Project rules
 
 - Auth screens share `src/components/auth/AuthLayout.tsx` (header, visual panel, institutional footer) so all screens stay consistent.
-- Password/email rules and auth error translation live in `src/lib/auth-validation.ts` (covered by its test) â€” single source for every form.
+- Password/email rules and auth error translation live in `src/lib/auth-validation.ts` (covered by its test) — single source for every form.
 - Brand images are CDN asset pointers in `src/assets/*.asset.json`; never replace them with generated images.
-- Auth screens fill the viewport via the `min-h-viewport` utility (100vh â†’ 100dvh) and tighten spacing with the `short:` variant (max-height 720px); use `size="auth"` buttons there â€” keeps login visible without scrolling while longer forms can still scroll.
-- On desktop (`lg`) the auth shell is exactly `h-viewport` and only the form column scrolls; `AuthVisualPanel` never depends on form height â€” keeps header and mascot in the identical spot on every auth screen.
-- Signed-in pages live under `src/routes/_authenticated/` (client-only gate, redirects to `/login`); `/painel` and `/minha-equipe` (the post-login landing page) send users without complete academic data to `/completar-cadastro` â€” one place enforces the onboarding step. `/` redirects to the public `/classificacao`; login identity comes from Firebase Auth, while admin privileges must be verified from protected Firestore data/rules.
+- Auth screens fill the viewport via the `min-h-viewport` utility (100vh → 100dvh) and tighten spacing with the `short:` variant (max-height 720px); use `size="auth"` buttons there — keeps login visible without scrolling while longer forms can still scroll.
+- On desktop (`lg`) the auth shell is exactly `h-viewport` and only the form column scrolls; `AuthVisualPanel` never depends on form height — keeps header and mascot in the identical spot on every auth screen.
+- Signed-in pages live under `src/routes/_authenticated/` (client-only gate, redirects to `/login`); `/painel` and `/minha-equipe` (the post-login landing page) send users without complete academic data to `/completar-cadastro` — one place enforces the onboarding step. `/` redirects to the public `/classificacao`; login identity comes from Firebase Auth, while admin privileges must be verified from protected Firestore data/rules.
 - Academic data rules live in `src/lib/academic-profile.ts` (tested); `academic-profile-queries.ts` reads and writes the signed-in user's Firestore record in `alunos`.
 - Team reads and permitted membership writes use `team-queries.ts` and `api-endpoints.ts`; Firestore rules enforce permissions because browser checks are not authorization.
 - Captain approval is stored in `captainRequests`; current admin records use generated IDs and the Firebase UID in `admins/{docId}.idGoogle`. Keep the UID allowlist in `firestore.rules` synchronized with those records. Team creation requires an approved request.

@@ -1,4 +1,4 @@
-﻿import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, Crown, IdCard, Loader2, Mail, User, Users } from "lucide-react";
@@ -74,7 +74,7 @@ function CompleteProfilePage() {
     campus: saved?.campus ?? "",
     turma: saved?.turma ?? "",
   });
-  // "VocÃª Ã© o capitÃ£o?" â€” new participants must answer; returning ones start from their saved answer.
+  // "VocÃª Ã© o capitÃ£o?" — new participants must answer; returning ones start from their saved answer.
   const [captain, setCaptain] = useState<"sim" | "nao" | "">(
     captainStatus === "pending" ? "sim" : saved ? "nao" : "",
   );

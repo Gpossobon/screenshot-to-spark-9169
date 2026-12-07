@@ -1,4 +1,4 @@
-﻿import { queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { buildStandings, type Race } from "./portal-rules";
 import { listFirestoreRows } from "./firestore-data";
 
@@ -6,7 +6,7 @@ import { listFirestoreRows } from "./firestore-data";
  * Content for the public portal. Every payload says where it came from:
  * "demo" content is only for previewing the layout and is labelled as such
  * on screen. Production portal content is read directly from Firestore and returns
- * `source: "official"` â€” the pages need no other change.
+ * `source: "official"` — the pages need no other change.
  */
 export type ContentSource = "demo" | "official";
 export type Sourced<T> = { source: ContentSource; items: T; unavailable?: boolean };
