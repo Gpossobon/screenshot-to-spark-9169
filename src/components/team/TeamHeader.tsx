@@ -5,7 +5,6 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 import {
   BadgeCheck,
   Flag,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -86,11 +85,6 @@ export function TeamHeader() {
             <DropdownMenuItem asChild>
               <Link to="/inscricoes">
                 <Flag aria-hidden="true" /> Inscrições
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to="/completar-cadastro">
-                <GraduationCap aria-hidden="true" /> Dados acadêmicos
               </Link>
             </DropdownMenuItem>
             {isAdmin && (

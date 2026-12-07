@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   BellOff,
-  GraduationCap,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -30,7 +29,6 @@ import { signOutUser } from "@/lib/firebase-auth";
 import { isAdminQueryOptions } from "@/lib/captain-requests";
 
 export const PORTAL_NAV = [
-  { to: "/inicio", label: "Início" },
   { to: "/evento", label: "Evento" },
   { to: "/equipes", label: "Equipes" },
   { to: "/classificacao", label: "Classificação" },
@@ -156,11 +154,10 @@ function ProfileMenu() {
         asChild
         variant="ink"
         size="sm"
-        className="size-9 rounded-full px-0 text-sm font-bold sm:w-auto sm:px-4"
+        className="h-9 rounded-full px-3 text-sm font-bold sm:px-4"
       >
         <Link to="/login" aria-label="Acesso administrativo">
-          <LogIn aria-hidden="true" /> <span className="hidden sm:inline">Administração</span>
-          <LogIn aria-hidden="true" /> <span className="hidden sm:inline">Entrar</span>
+          <LogIn aria-hidden="true" /> Administração
         </Link>
       </Button>
     );
@@ -193,11 +190,6 @@ function ProfileMenu() {
         <DropdownMenuItem asChild>
           <Link to="/painel">
             <LayoutDashboard aria-hidden="true" /> Painel
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/completar-cadastro">
-            <GraduationCap aria-hidden="true" /> Dados acadêmicos
           </Link>
         </DropdownMenuItem>
         {isAdmin && (

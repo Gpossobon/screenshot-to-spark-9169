@@ -98,7 +98,8 @@ function CatalogPage() {
     },
     retry: false,
   });
-  const canManageTeam = catalog === "equipes" && isTeamCaptain(detail.data, user.id);
+  const canManageTeam =
+    catalog === "equipes" && (!!isAdmin || isTeamCaptain(detail.data, user.id));
   const canEdit = !!isAdmin || canManageTeam || (catalog === "alunos" && id === user.id);
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);

@@ -1,5 +1,5 @@
-﻿import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Crown, Info, Loader2, Trash2, Trophy, UserPlus, Users, Pencil } from "lucide-react";
 import { useState } from "react";
@@ -18,8 +18,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { isAcademicProfileComplete } from "@/lib/academic-profile";
-import { academicProfileQueryOptions } from "@/lib/academic-profile-queries";
 import {
   addTeamMember,
   createMyTeam,
@@ -65,12 +63,6 @@ export const Route = createFileRoute("/_authenticated/minha-equipe")({
     ],
   }),
   loader: async ({ context }) => {
-    const profile = await context.queryClient.ensureQueryData(
-      academicProfileQueryOptions(context.user.id),
-    );
-    if (!isAcademicProfileComplete(profile)) {
-      throw redirect({ to: "/completar-cadastro", replace: true });
-    }
     await Promise.all([
       context.queryClient.ensureQueryData(myTeamQueryOptions(context.user.id)),
       context.queryClient.ensureQueryData(myTeamDetailsQuery(context.user.id)),
@@ -262,12 +254,7 @@ function MyTeamPage() {
                   <Clock aria-hidden="true" className="size-4" /> Aguardando aprovaÃ§Ã£o
                 </span>
               ) : (
-                <Link
-                  to="/completar-cadastro"
-                  className="mt-6 rounded text-sm font-semibold text-muted-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  AprovaÃ§Ã£o de capitÃ£es indisponÃ­vel
-                </Link>
+                <span className="mt-6 rounded text-sm text-muted-foreground">Solicitacao de capitao indisponivel</span>
               )}
             </div>
           ) : (
