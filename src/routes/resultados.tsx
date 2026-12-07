@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { PortalLayout, PortalSection, SectionHeading } from "@/components/portal/PortalLayout";
 import { ResultsBoard } from "@/components/portal/ResultsBoard";
-import { portalQueries } from "@/lib/portal-content";
+import { publicClassificationQueries } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
 
 export const Route = createFileRoute("/resultados")({
@@ -14,15 +14,15 @@ export const Route = createFileRoute("/resultados")({
     portalHead("Resultados", "Tempos, distâncias e pontos de cada prova da MouseTrap Car Race."),
   loader: ({ context: { queryClient } }) =>
     Promise.all([
-      queryClient.ensureQueryData(portalQueries.teams()),
-      queryClient.ensureQueryData(portalQueries.races()),
+      queryClient.ensureQueryData(publicClassificationQueries.teams()),
+      queryClient.ensureQueryData(publicClassificationQueries.races()),
     ]),
   component: ResultsPage,
 });
 
 function ResultsPage() {
-  const { data: teams } = useSuspenseQuery(portalQueries.teams());
-  const { data: races } = useSuspenseQuery(portalQueries.races());
+  const { data: teams } = useSuspenseQuery(publicClassificationQueries.teams());
+  const { data: races } = useSuspenseQuery(publicClassificationQueries.races());
 
   return (
     <PortalLayout>

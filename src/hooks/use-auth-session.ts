@@ -1,10 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCurrentUser, type AppSession } from "@/lib/firebase-auth";
+import { fbAuth } from "@/integrations/firebase/client";
 
 export const authSessionKey = ["auth-session"] as const;
 
-/** Signed-in user from the API session (GET /auth/me); null when signed out. */
+/** Signed-in user from the restored Firebase Auth session; null when signed out. */
 export function useAuthSession(): { session: AppSession | null; loading: boolean } {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    return onAuthStateChanged(fbAuth(), () => {
+      void queryClient.invalidateQueries({ queryKey: authSessionKey });
+    });
+  }, [queryClient]);
   const { data, isPending } = useQuery({
     queryKey: authSessionKey,
     queryFn: async () => {

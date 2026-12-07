@@ -1,4 +1,4 @@
-import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
+﻿import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, Crown, IdCard, Loader2, Mail, User, Users } from "lucide-react";
@@ -36,12 +36,13 @@ export const Route = createFileRoute("/_authenticated/completar-cadastro")({
       { title: "Complete seu cadastro | MouseTrap Car Race" },
       {
         name: "description",
-        content: "Informe seus dados acadêmicos para participar da competição MouseTrap Car Race.",
+        content:
+          "Informe seus dados acadÃªmicos para participar da competiÃ§Ã£o MouseTrap Car Race.",
       },
       { property: "og:title", content: "Complete seu cadastro | MouseTrap Car Race" },
       {
         property: "og:description",
-        content: "Informe seus dados acadêmicos para participar da competição.",
+        content: "Informe seus dados acadÃªmicos para participar da competiÃ§Ã£o.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -73,7 +74,7 @@ function CompleteProfilePage() {
     campus: saved?.campus ?? "",
     turma: saved?.turma ?? "",
   });
-  // "Você é o capitão?" — new participants must answer; returning ones start from their saved answer.
+  // "VocÃª Ã© o capitÃ£o?" â€” new participants must answer; returning ones start from their saved answer.
   const [captain, setCaptain] = useState<"sim" | "nao" | "">(
     captainStatus === "pending" ? "sim" : saved ? "nao" : "",
   );
@@ -93,10 +94,10 @@ function CompleteProfilePage() {
     e.preventDefault();
     if (inFlight.current) return;
     const result = validateAcademicProfile(form);
-    const needsCaptainAnswer = false; // Approval service is unavailable; academic data can still be saved.
+    const needsCaptainAnswer = captainStatus !== "approved" && !captain;
     if (!result.ok || needsCaptainAnswer) {
       setErrors(result.ok ? {} : result.errors);
-      if (needsCaptainAnswer) setCaptainError("Informe se você é o capitão da equipe.");
+      if (needsCaptainAnswer) setCaptainError("Informe se vocÃª Ã© o capitÃ£o da equipe.");
       const first = result.ok
         ? undefined
         : (["full_name", "ra", "campus", "turma"] as const).find((k) => result.errors[k]);
@@ -111,7 +112,7 @@ function CompleteProfilePage() {
       const row = await saveAcademicProfile(user.id, result.data);
       queryClient.setQueryData(academicProfileKey(user.id), row);
       if (captainStatus !== "approved") {
-        const next = await setCaptainRequest(false);
+        const next = await setCaptainRequest(captain === "sim");
         queryClient.setQueryData(myCaptainStatusKey(user.id), next);
       }
       navigate({ to: "/minha-equipe", replace: true });
@@ -119,10 +120,10 @@ function CompleteProfilePage() {
       const message = err instanceof Error ? err.message.toLowerCase() : "";
       setFormError(
         message.includes("fetch") || message.includes("network")
-          ? "Não foi possível conectar. Verifique sua internet e tente novamente."
+          ? "NÃ£o foi possÃ­vel conectar. Verifique sua internet e tente novamente."
           : err instanceof Error
             ? err.message
-            : "Não foi possível salvar seus dados. Tente novamente em instantes.",
+            : "NÃ£o foi possÃ­vel salvar seus dados. Tente novamente em instantes.",
       );
       inFlight.current = false;
       setSubmitting(false);
@@ -137,13 +138,13 @@ function CompleteProfilePage() {
         <div className="w-full max-w-[40rem]">
           <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.22em] text-brand">
             <span aria-hidden="true" className="h-0.5 w-8 bg-primary" />
-            Dados acadêmicos
+            Dados acadÃªmicos
           </p>
           <h1 className="mt-3 font-headline text-[clamp(1.85rem,4vw,2.5rem)] text-foreground">
             Complete seu cadastro
           </h1>
           <p className="mt-2 text-base text-muted-foreground">
-            Preencha seus dados acadêmicos para continuar na plataforma MouseTrap Car Race.
+            Preencha seus dados acadÃªmicos para continuar na plataforma MouseTrap Car Race.
           </p>
 
           <form noValidate onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -181,7 +182,7 @@ function CompleteProfilePage() {
 
             <AuthField
               id="academic-ra"
-              label="RA (Registro Acadêmico)"
+              label="RA (Registro AcadÃªmico)"
               icon={IdCard}
               name="ra"
               autoComplete="off"
@@ -225,18 +226,18 @@ function CompleteProfilePage() {
             {captainStatus === "approved" ? (
               <div className="flex items-center gap-3 rounded-md border border-border bg-surface px-4 py-3 text-sm">
                 <Crown aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                <span>Você é capitão aprovado e pode criar sua equipe.</span>
+                <span>VocÃª Ã© capitÃ£o aprovado e pode criar sua equipe.</span>
               </div>
             ) : (
               <fieldset aria-describedby="captain-hint captain-error">
                 <legend className="text-sm font-semibold text-foreground">
-                  Você é o capitão da equipe?
+                  VocÃª Ã© o capitÃ£o da equipe?
                 </legend>
                 <div role="radiogroup" className="mt-2 grid grid-cols-2 gap-3">
                   {(
                     [
                       ["sim", "Sim"],
-                      ["nao", "Não"],
+                      ["nao", "NÃ£o"],
                     ] as const
                   ).map(([value, label]) => (
                     <button
@@ -244,7 +245,7 @@ function CompleteProfilePage() {
                       type="button"
                       role="radio"
                       id={value === "sim" ? "academic-captain" : undefined}
-                      disabled={value === "sim"}
+                      disabled={submitting}
                       aria-checked={captain === value}
                       onClick={() => {
                         setCaptain(value);
@@ -258,10 +259,10 @@ function CompleteProfilePage() {
                 </div>
                 <p id="captain-hint" className="mt-2 text-sm text-muted-foreground">
                   {captainStatus === "pending"
-                    ? "Seu pedido de capitão está aguardando aprovação."
+                    ? "Seu pedido de capitÃ£o estÃ¡ aguardando aprovaÃ§Ã£o."
                     : captainStatus === "rejected"
                       ? "Seu pedido anterior foi recusado. Marque Sim para pedir de novo."
-                      : "Pedidos e aprovações de capitão estão temporariamente indisponíveis na API. Você pode salvar seus dados e participar de uma equipe existente."}
+                      : "Se marcar Sim, seu pedido ficará disponível para aprovação da organização."}
                 </p>
                 {captainError && (
                   <p

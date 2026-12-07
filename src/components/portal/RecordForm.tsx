@@ -8,6 +8,22 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormAlert } from "@/components/auth/FormAlert";
 import type { DataField } from "@/lib/api-catalog-config";
 import type { Raw } from "@/lib/mt-api";
+
+function toInputValue(type: DataField["type"], value: unknown) {
+  if (type === "json") return JSON.stringify(value ?? [], null, 2);
+  if (type === "datetime-local" && value) {
+    const dateValue =
+      value && typeof value === "object" && "toDate" in value && typeof value.toDate === "function"
+        ? value.toDate()
+        : value;
+    const date = new Date(String(dateValue));
+    if (!Number.isFinite(date.getTime())) return "";
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+    return local.toISOString().slice(0, 16);
+  }
+  return value ?? (type === "checkbox" ? false : "");
+}
+
 export function RecordForm({
   fields,
   initial = {},
@@ -18,9 +34,7 @@ export function RecordForm({
   onSave: (body: Raw) => Promise<void>;
 }) {
   const [values, setValues] = useState<Raw>(
-    Object.fromEntries(
-      fields.map((f) => [f.key, initial[f.key] ?? (f.type === "checkbox" ? false : "")]),
-    ),
+    Object.fromEntries(fields.map((f) => [f.key, toInputValue(f.type, initial[f.key])])),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -34,6 +48,18 @@ export function RecordForm({
       for (const f of fields) {
         const v = values[f.key];
         if (v === "" && !f.required) continue;
+        if (f.type === "json") {
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(String(v));
+          } catch {
+            throw new Error(`O campo "${f.label}" precisa conter JSON válido.`);
+          }
+          if (!Array.isArray(parsed))
+            throw new Error(`O campo "${f.label}" precisa ser uma lista JSON.`);
+          body[f.key] = parsed;
+          continue;
+        }
         body[f.key] =
           f.type === "number"
             ? Number(v)
@@ -60,10 +86,11 @@ export function RecordForm({
               checked={values[f.key] === true}
               onCheckedChange={(v) => setValues((s) => ({ ...s, [f.key]: v === true }))}
             />
-          ) : f.type === "textarea" ? (
+          ) : f.type === "textarea" || f.type === "json" ? (
             <Textarea
               id={`record-${f.key}`}
               required={f.required}
+              className={f.type === "json" ? "min-h-64 font-mono text-xs" : undefined}
               value={String(values[f.key] ?? "")}
               onChange={(e) => setValues((s) => ({ ...s, [f.key]: e.target.value }))}
             />
@@ -78,6 +105,7 @@ export function RecordForm({
               onChange={(e) => setValues((s) => ({ ...s, [f.key]: e.target.value }))}
             />
           )}
+          {f.help && <p className="text-xs text-muted-foreground">{f.help}</p>}
         </div>
       ))}
       <Button type="submit" disabled={busy}>

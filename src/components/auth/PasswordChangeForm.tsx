@@ -68,7 +68,7 @@ export function PasswordChangeForm({ recovery = false }: { recovery?: boolean })
       </form>
       <div className="mt-6 border-t border-border pt-4 short:mt-4 short:pt-3">
         <Link
-          to="/"
+          to="/login"
           className="inline-flex items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />

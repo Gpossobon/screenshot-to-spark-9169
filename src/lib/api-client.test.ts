@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { API_BASE, apiFetch, apiLogin, getApiToken, setApiToken } from "./api-client";
-import { getCurrentUser, requireCurrentUser, signOutUser } from "./firebase-auth";
+import { getCurrentUser, requireCurrentUser, signIn, signOutUser } from "./firebase-auth";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -23,6 +23,49 @@ describe("API-only authentication", () => {
       body: JSON.stringify({ email: "piloto@example.test", password: "senha123" }),
     });
     expect(getApiToken()).toBe("test-csrf");
+  });
+
+  it("validates admin login only through the endpoint token, without profile or admin-directory lookups", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { csrfToken: "test-csrf" } }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { csrfToken: "fresh-csrf" } }), { status: 200 }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await signIn("admin@example.test", "senha123");
+
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      `${API_BASE}/auth/login`,
+      `${API_BASE}/auth/csrf`,
+    ]);
+  });
+
+  it("preserves the session cookie when the CSRF refresh returns a separate cookie", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { csrfToken: "test-csrf" } }), {
+          status: 200,
+          headers: { "X-MT-Session": "session=session-value" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(null, { status: 200, headers: { "X-MT-Session": "csrf=csrf-value" } }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiLogin("admin@example.test", "senha123");
+    await apiFetch("/auth/csrf");
+    await apiFetch("/equipes");
+
+    const headers = new Headers((fetchMock.mock.calls[2]?.[1] as RequestInit).headers);
+    expect(headers.get("X-MT-Session")).toContain("session=session-value");
+    expect(headers.get("X-MT-Session")).toContain("csrf=csrf-value");
   });
 
   it("sends the token only as X-CSRF-Token on later calls", async () => {

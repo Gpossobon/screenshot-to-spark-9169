@@ -69,7 +69,7 @@ export function TeamHeader() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuItem asChild>
-              <Link to="/inicio">
+              <Link to="/">
                 <Flag aria-hidden="true" /> Portal da competição
               </Link>
             </DropdownMenuItem>

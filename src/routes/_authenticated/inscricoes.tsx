@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+﻿import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Loader2, Plus, Eye, RefreshCw } from "lucide-react";
@@ -27,7 +27,8 @@ import { isTeamCaptain } from "@/lib/api-permissions";
 import { field } from "@/lib/mt-api";
 import { portalHead } from "@/lib/portal-head";
 export const Route = createFileRoute("/_authenticated/inscricoes")({
-  head: () => portalHead("Inscrições", "Inscrições das equipes nos eventos da MouseTrap Car Race."),
+  head: () =>
+    portalHead("InscriÃ§Ãµes", "InscriÃ§Ãµes das equipes nos eventos da MouseTrap Car Race."),
   loader: async ({ context }) => {
     await Promise.all(
       ["equipes", "eventos", "inscricoes"].map((c) =>
@@ -58,8 +59,8 @@ function RegistrationsPage() {
     field(events.find((e) => field(e, "id") === id) ?? {}, "nome", "edicao") || id;
   async function refresh() {
     await Promise.all([
-      client.invalidateQueries({ queryKey: ["api-catalog", "inscricoes"] }),
-      client.invalidateQueries({ queryKey: ["api-catalog", "eventos"] }),
+      client.invalidateQueries({ queryKey: ["firestore-catalog", "inscricoes"] }),
+      client.invalidateQueries({ queryKey: ["firestore-catalog", "eventos"] }),
     ]);
   }
   async function submit(e: FormEvent) {
@@ -73,7 +74,7 @@ function RegistrationsPage() {
       toast.success("Equipe inscrita no evento.");
       setEvent("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível realizar a inscrição.");
+      setError(e instanceof Error ? e.message : "NÃ£o foi possÃ­vel realizar a inscriÃ§Ã£o.");
     } finally {
       setBusy(false);
     }
@@ -83,12 +84,12 @@ function RegistrationsPage() {
       <TeamHeader />
       <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="font-headline text-3xl">Inscrições</h1>
+          <h1 className="font-headline text-3xl">InscriÃ§Ãµes</h1>
           <Button
             variant="outline"
             size="icon"
-            aria-label="Atualizar inscrições"
-            title="Atualizar inscrições"
+            aria-label="Atualizar inscriÃ§Ãµes"
+            title="Atualizar inscriÃ§Ãµes"
             onClick={refresh}
           >
             <RefreshCw />
@@ -142,8 +143,8 @@ function RegistrationsPage() {
           </section>
         ) : (
           <p className="mt-6 text-muted-foreground">
-            A inscrição deve ser feita pelo capitão da equipe. Acesso de administrador depende de
-            confirmação da API.
+            A inscriÃ§Ã£o deve ser feita pelo capitÃ£o da equipe. Acesso de administrador depende
+            das permissões configuradas no Firestore.
           </p>
         )}
         <section className="mt-8">
@@ -166,8 +167,8 @@ function RegistrationsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`Ver inscrição de ${name(field(r, "team_id"))}`}
-                        title="Ver inscrição"
+                        aria-label={`Ver inscriÃ§Ã£o de ${name(field(r, "team_id"))}`}
+                        title="Ver inscriÃ§Ã£o"
                         onClick={() => setDetailId(field(r, "id"))}
                       >
                         <Eye />
@@ -178,7 +179,7 @@ function RegistrationsPage() {
               </tbody>
             </table>
             {!rows.length && (
-              <p className="py-6 text-muted-foreground">Nenhuma inscrição encontrada.</p>
+              <p className="py-6 text-muted-foreground">Nenhuma inscriÃ§Ã£o encontrada.</p>
             )}
           </div>
         </section>
@@ -195,13 +196,13 @@ function RegistrationsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Detalhes da inscrição</DialogTitle>
+            <DialogTitle>Detalhes da inscriÃ§Ã£o</DialogTitle>
             <DialogDescription>
-              Confirmação de presença indisponível: a API ainda não registra essa informação.
+              ConfirmaÃ§Ã£o de presenÃ§a indisponÃ­vel: o cadastro ainda não tem esse campo.
             </DialogDescription>
           </DialogHeader>
           {detail.isPending ? (
-            <p>Carregando…</p>
+            <p>Carregandoâ€¦</p>
           ) : detail.error ? (
             <FormAlert tone="error">{detail.error.message}</FormAlert>
           ) : (

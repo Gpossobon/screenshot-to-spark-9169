@@ -1,21 +1,26 @@
 import { requireCurrentUser } from "./firebase-auth";
-import { apiJson, field, type Raw } from "./mt-api";
+import { getFirestoreRow, isFirestoreAdmin } from "./firestore-data";
+import type { Raw } from "./mt-api";
+import { teamCaptainId } from "./team-rules";
+
 export function isTeamCaptain(team: Raw | null | undefined, uid: string) {
-  return !!uid && !!team && field(team, "capitao") === uid;
+  return !!uid && !!team && teamCaptainId(team) === uid;
 }
-/** UI mirror only. The external API must verify its session and enforce this on every write. */
+
 export async function requireTeamManager(id: string): Promise<Raw> {
   const user = await requireCurrentUser();
-  const team = await apiJson<Raw>(`/equipes/${encodeURIComponent(id)}`);
-  if (!isTeamCaptain(team, user.id))
+  const team = await getFirestoreRow("equipes", id);
+  if (!team) throw new Error("Equipe não encontrada.");
+  if (!isTeamCaptain(team as Raw, user.id) && !(await isFirestoreAdmin(user.id)))
     throw new Error(
-      "Somente o capitão desta equipe ou um administrador confirmado pode alterar este registro.",
+      "Somente o capitão desta equipe ou um administrador pode alterar este registro.",
     );
-  return team;
+  return team as Raw;
 }
-/** No verified admin identity endpoint exists in the README: deny, never infer from profile/email. */
-export function requireVerifiedAdmin(): never {
-  throw new Error(
-    "A API ainda não confirma o acesso de administrador. Esta ação permanece bloqueada.",
-  );
+
+export async function requireVerifiedAdmin() {
+  const user = await requireCurrentUser();
+  if (!(await isFirestoreAdmin(user.id)))
+    throw new Error("Somente administradores podem realizar esta operação.");
+  return user;
 }

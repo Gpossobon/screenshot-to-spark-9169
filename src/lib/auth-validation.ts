@@ -51,10 +51,7 @@ export function validateFullName(value: string): string | null {
 }
 
 export function getLoginErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : "";
-  return ["api-login-400", "api-login-401"].includes(message)
-    ? "E-mail ou senha incorretos."
-    : "Não foi possível entrar agora. Tente novamente.";
+  return translateAuthError(error);
 }
 
 /** Translate auth service errors into clear Portuguese messages. */
@@ -65,7 +62,11 @@ export function translateAuthError(error: unknown): string {
       : String(error ?? "");
   const m = message.toLowerCase();
 
-  if (m.includes("auth/invalid-credential") || m.includes("auth/wrong-password") || m.includes("auth/user-not-found"))
+  if (
+    m.includes("auth/invalid-credential") ||
+    m.includes("auth/wrong-password") ||
+    m.includes("auth/user-not-found")
+  )
     return "E-mail ou senha incorretos.";
   if (m.includes("auth/email-already-in-use")) return "Já existe uma conta com este e-mail.";
   if (m.includes("auth/too-many-requests"))

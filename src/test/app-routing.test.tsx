@@ -15,7 +15,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/inicio", "/evento", "/equipes", "/equipes/mola-veloz", "/classificacao", "/resultados", "/noticias"])(
+  it.each(["/login", "/inicio", "/evento", "/equipes", "/equipes/mola-veloz", "/classificacao", "/resultados", "/noticias"])(
     "matches the public portal page %s",
     (path) => {
       const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });

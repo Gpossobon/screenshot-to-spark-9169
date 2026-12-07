@@ -1,5 +1,10 @@
-import { apiJson, ApiError, refreshCsrf, type Raw } from "@/lib/mt-api";
-import { apiLogin, setApiToken } from "@/lib/api-client";
+import {
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from "firebase/auth";
+import { fbAuth } from "@/integrations/firebase/client";
 
 export type AppUser = {
   id: string;
@@ -9,32 +14,24 @@ export type AppUser = {
 };
 export type AppSession = { user: AppUser };
 
-type MePayload = { user?: Raw | null; profile?: Raw | null } | null;
-
-/** Turns GET /auth/me into the app's user; null without a valid API session. */
-export function toAppUser(payload: MePayload): AppUser | null {
-  const u = payload?.user;
-  const id = typeof u?.["uid"] === "string" ? u["uid"] : "";
-  if (!u || !id) return null;
-  const nome = typeof payload?.profile?.["nome"] === "string" ? payload.profile["nome"] : undefined;
+function toAppUser(user: User): AppUser {
   return {
-    id,
-    email: typeof u["email"] === "string" ? u["email"] : "",
-    emailVerified: u["emailVerified"] === true,
-    user_metadata: nome ? { full_name: nome } : {},
+    id: user.uid,
+    email: user.email ?? "",
+    emailVerified: user.emailVerified,
+    user_metadata: user.displayName ? { full_name: user.displayName } : {},
   };
 }
 
-/** Every gate verifies the current API session; cached CSRF tokens never grant access. */
+/** Wait for Firebase to restore its persisted browser session before checking identity. */
 export async function getCurrentUser(): Promise<AppUser | null> {
   if (typeof window === "undefined") return null;
-  try {
-    const user = toAppUser(await apiJson<MePayload>("/auth/me"));
-    return user;
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 401) return null;
-    throw e;
-  }
+  const auth = fbAuth();
+  await auth.authStateReady();
+  if (!auth.currentUser) return null;
+  await auth.currentUser.reload();
+  await auth.currentUser?.getIdToken(true);
+  return auth.currentUser ? toAppUser(auth.currentUser) : null;
 }
 
 export function forgetCurrentUser() {
@@ -49,17 +46,18 @@ export async function requireCurrentUser(): Promise<AppUser> {
 
 export async function signIn(email: string, password: string) {
   forgetCurrentUser();
-  await apiLogin(email, password);
-  await refreshCsrf();
+  await signInWithEmailAndPassword(fbAuth(), email, password);
 }
 
-/** POST /auth/logout (revokes the session everywhere), then clears local credentials. */
+export async function sendVerificationEmail() {
+  const user = fbAuth().currentUser;
+  if (!user) throw new Error("NOT_AUTHENTICATED");
+  await sendEmailVerification(user, {
+    url: `${window.location.origin}/verificar-email`,
+  });
+}
+
 export async function signOutUser() {
-  try {
-    await apiJson("/auth/logout", { method: "POST" });
-  } catch {
-    // Local credentials are cleared either way.
-  }
-  setApiToken(null);
+  await signOut(fbAuth());
   forgetCurrentUser();
 }

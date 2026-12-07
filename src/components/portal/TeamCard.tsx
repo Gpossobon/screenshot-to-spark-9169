@@ -56,7 +56,7 @@ export function TeamCard({ team, position }: { team: Team; position?: number | u
         <p className="mt-3 flex items-center gap-1.5 text-sm">
           <Crown aria-hidden="true" className="size-4 text-brand" />
           <span className="text-muted-foreground">Capitão:</span>
-          <span className="font-semibold">{team.captain}</span>
+          <span className="font-semibold">{team.captain || "Não informado"}</span>
         </p>
 
         <div className="mt-auto flex items-center justify-between pt-5">

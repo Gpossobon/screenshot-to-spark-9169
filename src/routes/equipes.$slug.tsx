@@ -1,25 +1,58 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { apiJson, ApiError, type Raw } from "@/lib/mt-api";
-import { mapApiTeam, mapApiStarts } from "@/lib/portal-content";
+import { captainNameFromMembers, mapApiTeam, mapApiStarts } from "@/lib/portal-content";
+import { getFirestoreRow, listFirestoreRows } from "@/lib/firestore-data";
 import { portalHead } from "@/lib/portal-head";
-import { membersQuery, startsByTeamQuery } from "@/lib/api-endpoints";
 import { PortalLayout, PortalSection } from "@/components/portal/PortalLayout";
 import { TeamEmblem } from "@/components/portal/TeamEmblem";
 import { ResultsBoard } from "@/components/portal/ResultsBoard";
 import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { Crown } from "lucide-react";
+
 const teamQuery = (id: string) =>
   queryOptions({
     queryKey: ["api-team", id],
     queryFn: async () => {
-      try {
-        return mapApiTeam(await apiJson<Raw>(`/equipes/${encodeURIComponent(id)}`), 0);
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 404) throw notFound();
-        throw e;
-      }
+      const row =
+        (await getFirestoreRow("equipes", id)) ??
+        (await listFirestoreRows("equipes")).find(
+          (item) => String(item["slug"] ?? item["id"] ?? "").trim() === id,
+        );
+      if (!row) throw notFound();
+      return mapApiTeam(row, 0);
     },
+    retry: false,
+  });
+
+const publicMembersQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["portal-team-members", id],
+    queryFn: async () => {
+      const team =
+        (await getFirestoreRow("equipes", id)) ??
+        (await listFirestoreRows("equipes")).find(
+          (item) => String(item["slug"] ?? item["id"] ?? "").trim() === id,
+        );
+      const values =
+        team?.["integrantes"] ?? team?.["membros"] ?? team?.["members"] ?? team?.["memberIds"];
+      return Array.isArray(values)
+        ? values.map((value) =>
+            typeof value === "string"
+              ? { idGoogle: value, nome: value }
+              : (value as Record<string, unknown>),
+          )
+        : [];
+    },
+    retry: false,
+  });
+
+const publicStartsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["portal-team-starts", id],
+    queryFn: async () =>
+      (await listFirestoreRows("largadas")).filter(
+        (row) => String(row["equipe"] ?? row["team_id"] ?? row["teamId"] ?? "") === id,
+      ),
     retry: false,
   });
 export const Route = createFileRoute("/equipes/$slug")({
@@ -27,8 +60,8 @@ export const Route = createFileRoute("/equipes/$slug")({
   loader: async ({ params, context }) => {
     const team = await context.queryClient.ensureQueryData(teamQuery(params.slug));
     await Promise.all([
-      context.queryClient.ensureQueryData(membersQuery(params.slug)),
-      context.queryClient.ensureQueryData(startsByTeamQuery(params.slug)),
+      context.queryClient.ensureQueryData(publicMembersQuery(params.slug)),
+      context.queryClient.ensureQueryData(publicStartsQuery(params.slug)),
     ]);
     return team;
   },
@@ -44,13 +77,14 @@ export const Route = createFileRoute("/equipes/$slug")({
 function TeamDetails() {
   const { slug } = Route.useParams();
   const { data: team } = useSuspenseQuery(teamQuery(slug));
-  const { data: rawMembers } = useSuspenseQuery(membersQuery(slug));
-  const { data: starts } = useSuspenseQuery(startsByTeamQuery(slug));
+  const { data: rawMembers } = useSuspenseQuery(publicMembersQuery(slug));
+  const { data: starts } = useSuspenseQuery(publicStartsQuery(slug));
   const members = rawMembers.length
     ? rawMembers.map((m) =>
         String(m["nome"] ?? m["full_name"] ?? m["user_id"] ?? m["idGoogle"] ?? m["id"] ?? ""),
       )
     : team.members;
+  const captain = captainNameFromMembers(team.captain, rawMembers);
   return (
     <PortalLayout>
       <PortalSection>
@@ -66,7 +100,7 @@ function TeamDetails() {
         </div>
         <p className="mt-6 flex items-center gap-2">
           <Crown className="size-4 text-primary" />
-          Capitão: {team.captain || "Não informado"}
+          Capitão: {captain || "Não informado"}
         </p>
         <h2 className="mt-10 font-display text-xl font-bold">Integrantes ({members.length})</h2>
         <ul className="mt-4 divide-y divide-border">

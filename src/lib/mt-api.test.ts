@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiJson } from "./mt-api";
 import { getApiToken, setApiToken } from "./api-client";
-import { toAppUser } from "./firebase-auth";
 import { addMember, createRecord, updateRecord } from "./api-endpoints";
 import { mapAcademicProfile } from "./academic-profile-queries";
 import { belongsToTeam } from "./team-queries";
@@ -12,15 +11,6 @@ afterEach(() => {
   window.localStorage.clear();
 });
 describe("README API contract", () => {
-  it("verifies identity only from auth/me UID, never a token or email", () => {
-    expect(toAppUser({ user: { email: "teste@example.test" }, profile: null })).toBeNull();
-    expect(
-      toAppUser({
-        user: { uid: "verified-uid", email: "teste@example.test", emailVerified: false },
-        profile: { nome: "Piloto Teste" },
-      }),
-    ).toMatchObject({ id: "verified-uid", emailVerified: false });
-  });
   it("keeps RA leading zeroes in the academic profile", () => {
     expect(
       mapAcademicProfile({ nome: "Piloto Teste", ra: "00123456", campus: "FAPA", turma: "2026" })

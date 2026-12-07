@@ -7,6 +7,19 @@ import { ApiError } from "./mt-api";
 /** Maximum team size, captain included. */
 export const MAX_TEAM_SIZE = 5;
 
+export function teamCaptainId(team: Record<string, unknown> | null | undefined): string {
+  if (!team) return "";
+  const value = team["captainId"] ?? team["capitao"] ?? team["captain"];
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object") {
+    const captain = value as Record<string, unknown>;
+    for (const key of ["idGoogle", "user_id", "uid", "id"]) {
+      if (typeof captain[key] === "string") return (captain[key] as string).trim();
+    }
+  }
+  return "";
+}
+
 export type TeamStatus = { key: "none" | "open" | "full"; label: string };
 
 export function teamStatus(memberCount: number): TeamStatus {

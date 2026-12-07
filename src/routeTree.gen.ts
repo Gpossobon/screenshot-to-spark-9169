@@ -15,6 +15,7 @@ import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as ClassificacaoRouteImport } from './routes/classificacao'
 import { Route as EventoRouteImport } from './routes/evento'
 import { Route as InicioRouteImport } from './routes/inicio'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResultadosRouteImport } from './routes/resultados'
@@ -59,6 +60,11 @@ const EventoRoute = EventoRouteImport.update({
 const InicioRoute = InicioRouteImport.update({
   id: '/inicio',
   path: '/inicio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/classificacao': typeof ClassificacaoRoute
   '/evento': typeof EventoRoute
   '/inicio': typeof InicioRoute
+  '/login': typeof LoginRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/classificacao': typeof ClassificacaoRoute
   '/evento': typeof EventoRoute
   '/inicio': typeof InicioRoute
+  '/login': typeof LoginRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/classificacao': typeof ClassificacaoRoute
   '/evento': typeof EventoRoute
   '/inicio': typeof InicioRoute
+  '/login': typeof LoginRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resultados': typeof ResultadosRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/classificacao'
     | '/evento'
     | '/inicio'
+    | '/login'
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
@@ -246,6 +256,7 @@ export interface FileRouteTypes {
     | '/classificacao'
     | '/evento'
     | '/inicio'
+    | '/login'
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/classificacao'
     | '/evento'
     | '/inicio'
+    | '/login'
     | '/recuperar-senha'
     | '/reset-password'
     | '/resultados'
@@ -295,6 +307,7 @@ export interface RootRouteChildren {
   ClassificacaoRoute: typeof ClassificacaoRoute
   EventoRoute: typeof EventoRoute
   InicioRoute: typeof InicioRoute
+  LoginRoute: typeof LoginRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ResultadosRoute: typeof ResultadosRoute
@@ -349,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/inicio'
       fullPath: '/inicio'
       preLoaderRoute: typeof InicioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recuperar-senha': {
@@ -494,6 +514,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClassificacaoRoute: ClassificacaoRoute,
   EventoRoute: EventoRoute,
   InicioRoute: InicioRoute,
+  LoginRoute: LoginRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ResultadosRoute: ResultadosRoute,

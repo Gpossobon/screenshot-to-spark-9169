@@ -1,32 +1,35 @@
-<!-- LOVABLE:BEGIN -->
+﻿<!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
+> published git history â€” force pushing, or rebasing/amending/squashing commits
+> that are already pushed â€” as it rewrites history on Lovable's side and the
 > user will likely lose their project history.
 >
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
+
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Auth screens share `src/components/auth/AuthLayout.tsx` (header, visual panel, institutional footer) so all screens stay consistent.
-- Password/email rules and auth error translation live in `src/lib/auth-validation.ts` (covered by its test) — single source for every form.
-- Brand images are CDN asset pointers in `src/assets/*.asset.json`; never replace them with generated images.
-- Auth screens fill the viewport via the `min-h-viewport` utility (100vh → 100dvh) and tighten spacing with the `short:` variant (max-height 720px); use `size="auth"` buttons there — keeps login visible without scrolling while longer forms can still scroll.
-- On desktop (`lg`) the auth shell is exactly `h-viewport` and only the form column scrolls; `AuthVisualPanel` never depends on form height — keeps header and mascot in the identical spot on every auth screen.
-- Signed-in pages live under `src/routes/_authenticated/` (client-only gate, redirects to `/`); `/painel` and `/minha-equipe` (the post-login landing page) send users without complete academic data to `/completar-cadastro` — one place enforces the onboarding step.
-- Academic data rules live in `src/lib/academic-profile.ts` (tested); `academic-profile-queries.ts` reads GET /auth/me and writes POST/PUT /alunos so profiles use the API-verified identity.
-- Team reads and permitted membership writes use `team-queries.ts` and `api-endpoints.ts`; page mirrors remain in tested `team-rules.ts` and API must enforce permissions atomically because browser guards are not authorization.
-- Captain approval and team creation stay unavailable until the API supplies verified roles and approval endpoints; do not infer admin status or approved captains from editable fields.
-- Public portal pages (`/inicio`, `/evento`, `/equipes`, `/classificacao`, `/resultados`, `/noticias`) read content only through `portalQueries` in `src/lib/portal-content.ts`; each payload carries `source: "demo" | "official"` and demo content is labelled on screen — swapping a queryFn for a real API is the only change needed to go live. Standings are always derived from race results via `src/lib/portal-rules.ts` (tested).
-- Login uses `apiLogin` only; store `data.csrfToken` and send it only as `X-CSRF-Token` — the external API is the sole login authority.
-- Browser calls to the external API go through the same-origin relay `src/routes/api/mt/$.ts` (`API_BASE="/api/mt"`); the API session cookie travels as `X-MT-Session` — browsers block the API cookie cross-site inside the preview iframe.
-- Firebase Auth must not be initialized or called and the Firestore integration stays unused; API session credentials cannot authorize Firebase data access.
-- `firebase-auth.ts` is a browser-safe API compatibility module whose identity comes only from GET /auth/me; private pages validate that session and never treat CSRF storage as identity.
-- Catalog reads and permitted writes share `api-endpoints.ts` and the authenticated /gestao screen so README endpoints remain discoverable without duplicating transport.
-- Password-change and recovery screens share `PasswordChangeForm.tsx` and `password-recovery.ts`; /cadastro redirects to /trocar-senha, and confirmation uses the API email-link oobCode rather than a fabricated signed-in password endpoint.
 
-- Team mutations use `api-permissions.ts` to re-read GET /auth/me and the target team before writing; the API remains the authorization authority, and unverified admin-only operations fail closed.
-- `/inscricoes` owns event/team selection, POST registration and detail reads; member addition/replacement stays on Minha Equipe and team editing opens the scoped /gestao record to avoid unrestricted write forms.
-- Never request GET /alunos or another user's academic record without API-verified admin identity; member selection uses explicit account IDs because the README provides no captain-safe participant search.
+- Auth screens share `src/components/auth/AuthLayout.tsx` (header, visual panel, institutional footer) so all screens stay consistent.
+- Password/email rules and auth error translation live in `src/lib/auth-validation.ts` (covered by its test) â€” single source for every form.
+- Brand images are CDN asset pointers in `src/assets/*.asset.json`; never replace them with generated images.
+- Auth screens fill the viewport via the `min-h-viewport` utility (100vh â†’ 100dvh) and tighten spacing with the `short:` variant (max-height 720px); use `size="auth"` buttons there â€” keeps login visible without scrolling while longer forms can still scroll.
+- On desktop (`lg`) the auth shell is exactly `h-viewport` and only the form column scrolls; `AuthVisualPanel` never depends on form height â€” keeps header and mascot in the identical spot on every auth screen.
+- Signed-in pages live under `src/routes/_authenticated/` (client-only gate, redirects to `/login`); `/painel` and `/minha-equipe` (the post-login landing page) send users without complete academic data to `/completar-cadastro` â€” one place enforces the onboarding step. `/` redirects to the public `/classificacao`; login identity comes from Firebase Auth, while admin privileges must be verified from protected Firestore data/rules.
+- Academic data rules live in `src/lib/academic-profile.ts` (tested); `academic-profile-queries.ts` reads and writes the signed-in user's Firestore record in `alunos`.
+- Team reads and permitted membership writes use `team-queries.ts` and `api-endpoints.ts`; Firestore rules enforce permissions because browser checks are not authorization.
+- Captain approval is stored in `captainRequests`; current admin records use generated IDs and the Firebase UID in `admins/{docId}.idGoogle`. Keep the UID allowlist in `firestore.rules` synchronized with those records. Team creation requires an approved request.
+- Public portal pages (`/inicio`, `/evento`, `/equipes`, `/classificacao`, `/resultados`, `/noticias`) read Firestore through `portalQueries` in `src/lib/portal-content.ts`. Standings are always derived from race results via `src/lib/portal-rules.ts` (tested).
+- Login, session persistence, email verification, password recovery, and sign-out use Firebase Auth. Never treat locally cached app data as an identity or authorization source.
+- Legacy API transport remains isolated in `src/routes/api/mt/$.ts`; Firestore-backed application data must use Firebase SDK and must not fall back to the external API.
+- Firebase Auth is initialized lazily in `src/integrations/firebase/client.ts`; identity comes from Firebase Auth. Firestore rules must authorize every database operation; API session credentials do not authorize Firebase access.
+- `firebase-auth.ts` wraps Firebase Auth and private pages validate the restored Firebase session before rendering.
+- Catalog reads and permitted writes use `firestore-data.ts` and `api-endpoints.ts`; `/gestao` is the scoped admin interface and Firestore rules are authoritative.
+- Password recovery screens share `PasswordChangeForm.tsx` and `password-recovery.ts`; Firebase Auth sends and confirms the email action code. `/cadastro` remains a legacy redirect until a registration policy is defined.
+
+- Team mutations use `api-permissions.ts` only for UI feedback; Firestore rules must independently enforce team permissions.
+- `/inscricoes` owns event/team selection and Firestore registration writes; member addition/removal stays on Minha Equipe and admin edits use the scoped `/gestao` screen.
+- Never list academic records unless the signed-in user is verified as an admin against the `idGoogle` field in `admins`; users may read only their own `alunos` record.

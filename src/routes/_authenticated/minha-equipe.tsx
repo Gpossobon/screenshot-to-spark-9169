@@ -1,4 +1,4 @@
-import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
+﻿import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Crown, Info, Loader2, Trash2, Trophy, UserPlus, Users, Pencil } from "lucide-react";
@@ -52,12 +52,12 @@ export const Route = createFileRoute("/_authenticated/minha-equipe")({
       { title: "Minha Equipe | MouseTrap Car Race" },
       {
         name: "description",
-        content: "Gerencie sua equipe e prepare-se para a competição MouseTrap Car Race.",
+        content: "Gerencie sua equipe e prepare-se para a competiÃ§Ã£o MouseTrap Car Race.",
       },
       { property: "og:title", content: "Minha Equipe | MouseTrap Car Race" },
       {
         property: "og:description",
-        content: "Gerencie sua equipe e prepare-se para a competição.",
+        content: "Gerencie sua equipe e prepare-se para a competiÃ§Ã£o.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -101,9 +101,9 @@ function MyTeamPage() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: myTeamKey(user.id) }),
       queryClient.invalidateQueries({ queryKey: ["my-team-details"] }),
-      queryClient.invalidateQueries({ queryKey: ["api-catalog", "equipes"] }),
-      queryClient.invalidateQueries({ queryKey: ["api-integrantes"] }),
-      queryClient.invalidateQueries({ queryKey: ["api-team"] }),
+      queryClient.invalidateQueries({ queryKey: ["firestore-catalog", "equipes"] }),
+      queryClient.invalidateQueries({ queryKey: ["firestore-integrantes"] }),
+      queryClient.invalidateQueries({ queryKey: ["firestore-team"] }),
     ]);
 
   async function handleCreate() {
@@ -111,7 +111,7 @@ function MyTeamPage() {
     try {
       await createMyTeam();
       await refresh();
-      toast.success("Equipe criada. Você é o capitão.");
+      toast.success("Equipe criada. VocÃª Ã© o capitÃ£o.");
     } catch (e) {
       toast.error(translateTeamError(e));
     } finally {
@@ -122,7 +122,7 @@ function MyTeamPage() {
   async function handleAdd(userId: string) {
     await addTeamMember(userId);
     await refresh();
-    toast.success("Participante adicionado à equipe.");
+    toast.success("Participante adicionado Ã  equipe.");
   }
 
   async function handleRemove() {
@@ -148,7 +148,7 @@ function MyTeamPage() {
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">Minha equipe</p>
         <h1 className="mt-2 font-headline text-[clamp(2.25rem,6vw,3.5rem)]">Minha Equipe</h1>
         <p className="mt-3 text-base text-muted-foreground sm:text-lg">
-          Gerencie sua equipe e prepare-se para a competição.
+          Gerencie sua equipe e prepare-se para a competiÃ§Ã£o.
         </p>
 
         {/* Summary */}
@@ -163,8 +163,8 @@ function MyTeamPage() {
           />
           <SummaryItem
             icon={<Crown aria-hidden="true" className="size-6 sm:size-7" />}
-            value={captain ? captain.full_name : team ? field(team, "capitao") : "—"}
-            label="Capitão"
+            value={captain?.full_name || "NÃ£o informado"}
+            label="CapitÃ£o"
           />
           <SummaryItem
             icon={<Trophy aria-hidden="true" className="size-6 sm:size-7" />}
@@ -215,7 +215,7 @@ function MyTeamPage() {
             )}
             {team && (
               <Button asChild variant="outline">
-                <Link to="/inscricoes">Inscrições</Link>
+                <Link to="/inscricoes">InscriÃ§Ãµes</Link>
               </Button>
             )}
             {isCaptain && (
@@ -234,15 +234,15 @@ function MyTeamPage() {
               <span className="flex size-14 items-center justify-center rounded-full bg-brand-soft text-brand">
                 <Users aria-hidden="true" className="size-7" />
               </span>
-              <p className="mt-4 font-semibold">Você ainda não faz parte de uma equipe.</p>
+              <p className="mt-4 font-semibold">VocÃª ainda nÃ£o faz parte de uma equipe.</p>
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                 {canCreateTeam(captainStatus)
-                  ? `Seu pedido de capitão foi aprovado. Crie sua equipe e convide até ${MAX_TEAM_SIZE - 1} colegas.`
+                  ? `Seu pedido de capitÃ£o foi aprovado. Crie sua equipe e convide atÃ© ${MAX_TEAM_SIZE - 1} colegas.`
                   : captainStatus === "pending"
-                    ? "Seu pedido para ser capitão está aguardando aprovação da organização. Enquanto isso, outro capitão pode adicionar você à equipe dele."
+                    ? "Seu pedido para ser capitÃ£o estÃ¡ aguardando aprovaÃ§Ã£o da organizaÃ§Ã£o. Enquanto isso, outro capitÃ£o pode adicionar vocÃª Ã  equipe dele."
                     : captainStatus === "rejected"
-                      ? "Seu pedido para ser capitão foi recusado. Quando um capitão adicionar você, a equipe dele aparecerá aqui."
-                      : "Quando um capitão adicionar você, a equipe dele aparecerá aqui."}
+                      ? "Seu pedido para ser capitÃ£o foi recusado. Quando um capitÃ£o adicionar vocÃª, a equipe dele aparecerÃ¡ aqui."
+                      : "Quando um capitÃ£o adicionar vocÃª, a equipe dele aparecerÃ¡ aqui."}
               </p>
               {canCreateTeam(captainStatus) ? (
                 <Button
@@ -259,14 +259,14 @@ function MyTeamPage() {
                 </Button>
               ) : captainStatus === "pending" ? (
                 <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-pill px-4 py-2 text-sm font-semibold">
-                  <Clock aria-hidden="true" className="size-4" /> Aguardando aprovação
+                  <Clock aria-hidden="true" className="size-4" /> Aguardando aprovaÃ§Ã£o
                 </span>
               ) : (
                 <Link
                   to="/completar-cadastro"
                   className="mt-6 rounded text-sm font-semibold text-muted-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Aprovação de capitães indisponível
+                  AprovaÃ§Ã£o de capitÃ£es indisponÃ­vel
                 </Link>
               )}
             </div>
@@ -281,14 +281,14 @@ function MyTeamPage() {
                     <p className="truncate font-semibold">
                       {m.full_name}
                       {m.user_id === user.id && (
-                        <span className="font-normal text-muted-foreground"> (você)</span>
+                        <span className="font-normal text-muted-foreground"> (vocÃª)</span>
                       )}
                     </p>
-                    {m.ra && <p className="text-sm text-muted-foreground">Matrícula {m.ra}</p>}
+                    {m.ra && <p className="text-sm text-muted-foreground">MatrÃ­cula {m.ra}</p>}
                   </div>
                   {m.role === "captain" ? (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-                      <Crown aria-hidden="true" className="size-3.5" /> Capitão
+                      <Crown aria-hidden="true" className="size-3.5" /> CapitÃ£o
                     </span>
                   ) : (
                     isCaptain && (
@@ -304,8 +304,7 @@ function MyTeamPage() {
                         </Button>
                         <Button
                           type="button"
-                          disabled
-                          title="A API ainda não permite remover integrantes"
+                          title="Remover integrante"
                           aria-label={`Remover ${m.full_name} da equipe`}
                           onClick={() => setToRemove(m)}
                           className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -322,7 +321,7 @@ function MyTeamPage() {
 
           {count > 0 && !isCaptain && (
             <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground sm:px-7">
-              Somente o capitão ou um administrador confirmado pode alterar os integrantes.
+              Somente o capitÃ£o ou um administrador confirmado pode alterar os integrantes.
             </p>
           )}
         </section>
@@ -335,7 +334,7 @@ function MyTeamPage() {
           <div>
             <p className="font-bold text-brand">Dica</p>
             <p className="mt-0.5 text-sm text-foreground/80">
-              Sua equipe pode ter até {MAX_TEAM_SIZE} integrantes, incluindo o capitão.
+              Sua equipe pode ter atÃ© {MAX_TEAM_SIZE} integrantes, incluindo o capitÃ£o.
             </p>
           </div>
         </aside>
@@ -366,7 +365,7 @@ function MyTeamPage() {
             if (!replacement) return;
             await replaceTeamMember(replacement.user_id, uid);
             await refresh();
-            toast.success("Participante substituído.");
+            toast.success("Participante substituÃ­do.");
           }}
         />
       )}
@@ -375,7 +374,7 @@ function MyTeamPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Remover participante?</AlertDialogTitle>
             <AlertDialogDescription>
-              {toRemove?.full_name} deixará de fazer parte da sua equipe.
+              {toRemove?.full_name} deixarÃ¡ de fazer parte da sua equipe.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { apiJson, ApiError, type Raw } from "@/lib/mt-api";
+import { getFirestoreRow } from "@/lib/firestore-data";
+import type { Raw } from "@/lib/mt-api";
 import { formatPublishedAt, mapApiNews } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
 import { PortalLayout, PortalSection } from "@/components/portal/PortalLayout";
@@ -9,12 +10,9 @@ const newsQuery = (id: string) =>
   queryOptions({
     queryKey: ["api-news", id],
     queryFn: async () => {
-      try {
-        return mapApiNews(await apiJson<Raw>(`/noticias/${encodeURIComponent(id)}`));
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 404) throw notFound();
-        throw e;
-      }
+      const row = await getFirestoreRow("noticias", id);
+      if (!row) throw notFound();
+      return mapApiNews(row as Raw);
     },
     retry: false,
   });

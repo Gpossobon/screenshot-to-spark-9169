@@ -51,7 +51,7 @@ export function PortalHeader() {
     <header className="sticky top-0 z-40 border-b border-border bg-surface">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6 lg:h-[72px] lg:px-8">
         <Link
-          to="/inicio"
+          to="/"
           className="flex min-w-0 items-center gap-2 rounded-md sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="MouseTrap Car Race — página inicial"
         >
@@ -158,7 +158,8 @@ function ProfileMenu() {
         size="sm"
         className="size-9 rounded-full px-0 text-sm font-bold sm:w-auto sm:px-4"
       >
-        <Link to="/" aria-label="Entrar">
+        <Link to="/login" aria-label="Acesso administrativo">
+          <LogIn aria-hidden="true" /> <span className="hidden sm:inline">Administração</span>
           <LogIn aria-hidden="true" /> <span className="hidden sm:inline">Entrar</span>
         </Link>
       </Button>

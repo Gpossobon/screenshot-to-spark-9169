@@ -1,4 +1,7 @@
 # Roadmap
+- [ ] Make `/` open the public classification and move admin login to `/login`; classify API access using only the login endpoint token, without admin profile/collection lookups.
+- [ ] Resolve captain IDs to member names on team cards, details and Minha Equipe; never show the raw ID.
+- [ ] Public classification data — blocked externally: GET /equipes and GET /largadas currently return 401 without a session; the public page must remain accessible and show an availability state until anonymous reads are enabled.
 - [x] Retest the reported real-account login through the UI: removed forwarding of the changing browser Origin, stopped mapping HTTP 403 to invalid credentials, and confirmed the API now reaches an HTTP 502 availability failure.
 - [x] Confirm login sends POST to API /auth/login with exactly email and password, preserves CSRF/session handling and works through the UI; unit tests and browser fixture passed (no real account used).
 - [ ] Recognize existing administrators via API-verified identity — blocked: admins already exist in API database, but README exposes neither verified admin status nor a role endpoint. Do not recreate accounts or infer roles.

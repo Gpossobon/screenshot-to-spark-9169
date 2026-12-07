@@ -6,10 +6,8 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { Button } from "@/components/ui/button";
-import { ApiError } from "@/lib/mt-api";
 import { confirmPasswordChange } from "@/lib/password-recovery";
-import { setApiToken } from "@/lib/api-client";
-import { isPasswordValid } from "@/lib/auth-validation";
+import { isPasswordValid, translateAuthError } from "@/lib/auth-validation";
 
 export const Route = createFileRoute("/reset-password")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -54,18 +52,13 @@ function ResetPasswordPage() {
     setFormError("");
     try {
       await confirmPasswordChange(oobCode, password);
-      setApiToken(null);
     } catch (error) {
       setSubmitting(false);
-      setFormError(
-        error instanceof ApiError
-          ? error.message
-          : "Não foi possível redefinir a senha. Tente novamente.",
-      );
+      setFormError(translateAuthError(error));
       return;
     }
     setSubmitting(false);
-    navigate({ to: "/", replace: true });
+    navigate({ to: "/login", replace: true });
   }
 
   return (

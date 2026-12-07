@@ -1,65 +1,121 @@
 rules_version = '2';
-// MouseTrap Car Race — cole este arquivo em Firestore → Regras e publique.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
-    function teamAfter(id) { return getAfter(/databases/$(database)/documents/teams/$(id)).data; }
-    function teamBefore(id) { return get(/databases/$(database)/documents/teams/$(id)).data; }
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      // Keep this UID list in sync with the existing admins/{generatedId}.idGoogle records.
+      return signedIn() && request.auth.uid in [
+        'sEARbQ8kvqgSEKR5AtTrpq6ipcI3',
+        'jo2vR3nog7TqdLrcx5F3PKqmE3s2',
+        '6kgQ5wQcr9Vkrk35g0WstVDjwMc2',
+        '92cojDPga4SEFLGNhL7IuHmDRNo2',
+        '3inJtqB9cVRkQbNQnFKmiZbPAkf1',
+        'vz8lJmpbNtUE8zWNM1ztw2lbukr1'
+      ];
+    }
+    function teamCaptain(data) {
+      let value = data.get('captainId', data.get('capitao', data.get('captain', null)));
+      return value is map
+        ? value.get('idGoogle', value.get('user_id', value.get('uid', null)))
+        : value;
+    }
+    function teamMembers(data) {
+      return data.get('memberIds', data.get('integrantes', data.get('members', data.get('membros', []))));
+    }
 
-    // Admins are created by hand in the console.
-    match /admins/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+    match /admins/{adminDocumentId} {
+      // Admin records currently use generated document IDs and identify their owner by idGoogle.
+      allow read: if signedIn() && (request.auth.uid == adminDocumentId
+        || resource.data.get('idGoogle', null) == request.auth.uid);
       allow write: if false;
     }
 
-    match /profiles/{uid} {
-      allow read: if signedIn();
-      // Own document: academic data; teamId only via creating own team.
-      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.teamId == null;
-      allow update: if signedIn() && (
-        (request.auth.uid == uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamId']))
-        || teamChangeAllowed(uid)
-      );
-      allow delete: if false;
+    // The app stores academic records in alunos/{Firebase UID}.
+    match /alunos/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid
+        || resource.data.get('idGoogle', null) == request.auth.uid
+        || resource.data.get('uid', null) == request.auth.uid
+        || isAdmin());
+      allow create: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow update: if isAdmin() || (signedIn()
+        && (request.auth.uid == uid
+          || resource.data.get('idGoogle', null) == request.auth.uid
+          || resource.data.get('uid', null) == request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'nome', 'full_name', 'ra', 'campus', 'turma'
+        ]));
+      allow delete: if isAdmin();
+    }
 
-      function teamChangeAllowed(uid) {
-        let oldT = resource.data.get('teamId', null);
-        let newT = request.resource.data.get('teamId', null);
-        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teamId']) && (
-          // Joining: the caller is that team's captain and lists this person.
-          (oldT == null && newT != null && teamAfter(newT).captainId == request.auth.uid
-            && uid in teamAfter(newT).memberIds)
-          // Leaving: removed by the captain of the current team.
-          || (oldT != null && newT == null && uid != request.auth.uid
-            && teamBefore(oldT).captainId == request.auth.uid && !(uid in teamAfter(oldT).memberIds))
-        );
-      }
+    // Keep the earlier profile schema compatible while old documents are migrated.
+    match /profiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.teamId == null;
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['teamId']));
+      allow delete: if false;
     }
 
     match /captainRequests/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.status == 'pending';
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.status == 'pending';
       allow delete: if signedIn() && request.auth.uid == uid && resource.data.status != 'approved';
-      // Only the admin decides.
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['approved', 'rejected'];
     }
 
+    match /equipes/{teamId} {
+      allow read: if true;
+      allow create: if isAdmin() || (signedIn() && teamId == request.auth.uid
+        && teamCaptain(request.resource.data) == request.auth.uid
+        && teamMembers(request.resource.data).hasOnly([request.auth.uid])
+        && teamMembers(request.resource.data).hasAll([request.auth.uid])
+        && get(/databases/$(database)/documents/captainRequests/$(request.auth.uid)).data.status == 'approved');
+      allow update: if isAdmin() || (signedIn() && teamCaptain(resource.data) == request.auth.uid
+        && teamCaptain(request.resource.data) == teamCaptain(resource.data)
+        && teamMembers(request.resource.data).size() <= 5
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'nome', 'name', 'sigla', 'abbreviation', 'logoUrl', 'logotipoUrl', 'logo',
+          'curso', 'course', 'ies', 'integrantes', 'membros', 'members', 'memberIds'
+        ]));
+      allow delete: if isAdmin();
+    }
+
+    match /evento/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /largadas/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /noticias/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /professor/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /turmas/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /inscricoes/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn() && teamCaptain(
+        get(/databases/$(database)/documents/equipes/$(request.resource.data.get('team_id', request.resource.data.get('teamId', '')))).data
+      ) == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Compatibility for any existing teams collection documents.
     match /teams/{teamId} {
       allow read: if signedIn();
-      // A team id is its captain's uid; needs an approved captain request.
-      allow create: if signedIn() && teamId == request.auth.uid
-        && request.resource.data.captainId == request.auth.uid
-        && request.resource.data.memberIds == [request.auth.uid]
-        && get(/databases/$(database)/documents/captainRequests/$(request.auth.uid)).data.status == 'approved'
-        && getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.teamId == teamId;
-      allow update: if signedIn() && resource.data.captainId == request.auth.uid
-        && request.resource.data.captainId == resource.data.captainId
-        && request.auth.uid in request.resource.data.memberIds
-        && request.resource.data.memberIds.size() <= 5
-        && request.resource.data.members.size() == request.resource.data.memberIds.size();
+      allow create, update: if isAdmin();
       allow delete: if false;
     }
   }

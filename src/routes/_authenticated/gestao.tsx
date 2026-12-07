@@ -1,10 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+﻿import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Eye, Pencil, Plus, RefreshCw, CheckCircle2 } from "lucide-react";
+import { Eye, Pencil, Plus, RefreshCw, CheckCircle2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api-client";
-import { refreshCsrf, field, type Raw } from "@/lib/mt-api";
+import { field, type Raw } from "@/lib/mt-api";
 import {
   catalogs,
   catalogQuery,
@@ -14,18 +13,15 @@ import {
   startsByTeamQuery,
   createRecord,
   updateRecord,
+  deleteRecord,
   addMember,
   replaceMember,
   type Catalog,
 } from "@/lib/api-endpoints";
-import {
-  catalogLabels,
-  recordFields,
-  fieldLabels,
-  canCreateCatalog,
-  canEditCatalog,
-} from "@/lib/api-catalog-config";
+import { catalogLabels, recordFields, fieldLabels } from "@/lib/api-catalog-config";
 import { isTeamCaptain } from "@/lib/api-permissions";
+import { isAdminQueryOptions } from "@/lib/captain-requests";
+import { listFirestoreRows } from "@/lib/firestore-data";
 import { portalHead } from "@/lib/portal-head";
 import { TeamHeader } from "@/components/team/TeamHeader";
 import { InstitutionalFooter } from "@/components/auth/InstitutionalFooter";
@@ -42,6 +38,18 @@ import {
 } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 const pickCatalog = (s: string | undefined): Catalog => catalogs.find((c) => c === s) ?? "eventos";
+
+function editableInitial(catalog: Catalog, row: Raw | undefined): Raw {
+  if (!row) return {};
+  if (catalog !== "eventos") return row;
+  return {
+    ...row,
+    nome: row["nome"] ?? row["name"] ?? "",
+    dataFim: row["dataFim"] ?? row["fim"] ?? row["endsAt"] ?? "",
+    programacao: row["programacao"] ?? row["cronograma"] ?? row["schedule"] ?? [],
+  };
+}
+
 export const Route = createFileRoute("/_authenticated/gestao")({
   validateSearch: (
     s: Record<string, unknown>,
@@ -55,8 +63,8 @@ export const Route = createFileRoute("/_authenticated/gestao")({
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(catalogQuery(deps.catalog)),
   head: () =>
     portalHead(
-      "Dados da competição",
-      "Eventos, turmas, professores, inscrições, notícias e largadas da MouseTrap Car Race.",
+      "Dados da competiÃ§Ã£o",
+      "Eventos, turmas, professores, inscriÃ§Ãµes, notÃ­cias e largadas da MouseTrap Car Race.",
     ),
   errorComponent: ApiPageError,
   notFoundComponent: ApiNotFound,
@@ -81,17 +89,17 @@ function CatalogPage() {
     enabled: catalog === "largadas" && !!search.team,
   });
   const filtered = search.team ? byTeam : byRound;
+  const { data: isAdmin } = useQuery({ ...isAdminQueryOptions(user.id), enabled: !!user.id });
   const health = useQuery({
-    queryKey: ["api-health"],
+    queryKey: ["firestore-health"],
     queryFn: async () => {
-      const r = await apiFetch("/saude");
-      return r.ok;
+      await listFirestoreRows("noticias");
+      return true;
     },
     retry: false,
   });
   const canManageTeam = catalog === "equipes" && isTeamCaptain(detail.data, user.id);
-  const canEdit =
-    canEditCatalog(catalog) && (canManageTeam || (catalog === "alunos" && id === user.id));
+  const canEdit = !!isAdmin || canManageTeam || (catalog === "alunos" && id === user.id);
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -99,14 +107,13 @@ function CatalogPage() {
   const [notice, setNotice] = useState("");
   async function refresh() {
     await Promise.all([
-      client.invalidateQueries({ queryKey: ["api-catalog"] }),
-      client.invalidateQueries({ queryKey: ["api-integrantes"] }),
+      client.invalidateQueries({ queryKey: ["firestore-catalog"] }),
+      client.invalidateQueries({ queryKey: ["firestore-integrantes"] }),
       client.invalidateQueries({ queryKey: ["portal"] }),
       client.invalidateQueries({ queryKey: ["my-team"] }),
       client.invalidateQueries({ queryKey: ["academic-profile"] }),
-      client.invalidateQueries({ queryKey: ["api-team"] }),
-      client.invalidateQueries({ queryKey: ["api-largadas"] }),
-      client.invalidateQueries({ queryKey: ["api-news"] }),
+      client.invalidateQueries({ queryKey: ["firestore-team"] }),
+      client.invalidateQueries({ queryKey: ["firestore-largadas"] }),
       client.invalidateQueries({ queryKey: ["my-team-details"] }),
     ]);
   }
@@ -121,14 +128,14 @@ function CatalogPage() {
       <TeamHeader />
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="font-headline text-3xl">Dados da competição</h1>
+          <h1 className="font-headline text-3xl">Dados da competiÃ§Ã£o</h1>
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <CheckCircle2 className="size-4" />
             {health.data
-              ? "Serviço disponível"
+              ? "ServiÃ§o disponÃ­vel"
               : health.isPending
-                ? "Verificando serviço…"
-                : "Serviço indisponível"}
+                ? "Verificando serviÃ§oâ€¦"
+                : "ServiÃ§o indisponÃ­vel"}
           </span>
         </div>
         <div className="my-6 flex flex-wrap items-center gap-3">
@@ -160,27 +167,30 @@ function CatalogPage() {
           >
             <RefreshCw />
           </Button>
-          {canCreateCatalog(catalog) && catalog === "alunos" && (
+          {isAdmin && !["equipes", "inscricoes"].includes(catalog) && (
             <Button onClick={() => setCreating(true)}>
               <Plus />
               Novo registro
             </Button>
           )}
         </div>
-        {(catalog === "noticias" || catalog === "largadas") && (
+        {(catalog === "noticias" || catalog === "largadas" || catalog === "eventos") && (
           <p className="mb-5 text-sm text-muted-foreground">
-            A criação exige acesso de administrador confirmado pela API.
+            {catalog === "largadas"
+              ? "Edite a distância e a rodada do resultado. A ordem da prova é recalculada automaticamente pela distância; não é necessário editar uma classificação separada."
+              : catalog === "eventos"
+                ? "Edite os dados do evento e a lista de horários da programação."
+                : "Administradores podem criar, editar e excluir notícias publicadas no portal."}
           </p>
         )}
         {catalog === "inscricoes" && (
           <Button asChild variant="outline" className="mb-5">
-            <Link to="/inscricoes">Gerenciar inscrições</Link>
+            <Link to="/inscricoes">Gerenciar inscriÃ§Ãµes</Link>
           </Button>
         )}
         {catalog === "equipes" && (
           <p className="mb-5 text-sm text-muted-foreground">
-            Criação de equipes indisponível enquanto o serviço de aprovação de capitães não estiver
-            conectado.
+            CriaÃ§Ã£o de equipes indisponÃ­vel enquanto o pedido de aprovação não estiver aprovado.
           </p>
         )}
         {catalog === "largadas" && (
@@ -265,14 +275,31 @@ function CatalogPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-xl font-bold">Detalhes do registro</h2>
               {canEdit && detail.data && (
-                <Button variant="outline" onClick={() => setEditing(true)}>
-                  <Pencil />
-                  Editar
-                </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => setEditing(true)}>
+                    <Pencil />
+                    Editar
+                  </Button>
+                  {isAdmin && (
+                    <Button
+                      variant="destructive"
+                      onClick={async () => {
+                        if (!window.confirm("Excluir este registro permanentemente?")) return;
+                        await deleteRecord(catalog, id);
+                        await refresh();
+                        await navigate({ to: ".", search: { catalog } });
+                        toast.success("Registro excluído.");
+                      }}
+                    >
+                      <Trash2 />
+                      Excluir
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
             {detail.isPending ? (
-              <p className="mt-5 text-muted-foreground">Carregando…</p>
+              <p className="mt-5 text-muted-foreground">Carregandoâ€¦</p>
             ) : detail.error ? (
               <p className="mt-5 text-destructive" role="alert">
                 {detail.error.message}
@@ -294,8 +321,8 @@ function CatalogPage() {
                         : typeof v === "boolean"
                           ? v
                             ? "Sim"
-                            : "Não"
-                          : String(v ?? "—")}
+                            : "NÃ£o"
+                          : String(v ?? "â€”")}
                     </dd>
                   </div>
                 ))}
@@ -326,7 +353,7 @@ function CatalogPage() {
                 )}
                 {!canManageTeam && (
                   <p className="mt-4 text-muted-foreground">
-                    Somente o capitão desta equipe ou um administrador confirmado pode alterar
+                    Somente o capitÃ£o desta equipe ou um administrador confirmado pode alterar
                     integrantes.
                   </p>
                 )}
@@ -334,7 +361,8 @@ function CatalogPage() {
             )}
             {catalog === "inscricoes" && (
               <p className="mt-5 text-muted-foreground">
-                Confirmação de presença indisponível: o serviço ainda não registra essa informação.
+                ConfirmaÃ§Ã£o de presenÃ§a indisponÃ­vel: o serviÃ§o ainda nÃ£o registra essa
+                informaÃ§Ã£o.
               </p>
             )}
             {notice && (
@@ -344,23 +372,6 @@ function CatalogPage() {
             )}
           </section>
         )}
-        <div className="mt-8 border-t border-border pt-5">
-          <Button
-            variant="outline"
-            onClick={async () => {
-              try {
-                const token = await refreshCsrf();
-                if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
-                setNotice("Sessão atualizada.");
-                toast.success("Sessão atualizada.");
-              } catch (e) {
-                toast.error(e instanceof Error ? e.message : "Não foi possível atualizar.");
-              }
-            }}
-          >
-            Atualizar sessão
-          </Button>
-        </div>
       </main>
       <InstitutionalFooter />
       <Dialog
@@ -375,13 +386,13 @@ function CatalogPage() {
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {creating ? "Novo registro" : "Editar registro"} · {catalogLabels[catalog]}
+              {creating ? "Novo registro" : "Editar registro"} Â· {catalogLabels[catalog]}
             </DialogTitle>
           </DialogHeader>
           <RecordForm
             key={`${catalog}-${id}-${creating}`}
             fields={recordFields[catalog] ?? []}
-            initial={editing ? (detail.data ?? {}) : {}}
+            initial={editing ? editableInitial(catalog, detail.data) : {}}
             onSave={async (body) => {
               if (creating) await createRecord(catalog, body);
               else await updateRecord(catalog, id, body);

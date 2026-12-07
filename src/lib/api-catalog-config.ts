@@ -2,21 +2,23 @@ import type { Catalog } from "./api-endpoints";
 export type DataField = {
   key: string;
   label: string;
-  type?: "text" | "number" | "checkbox" | "textarea" | "datetime-local" | "url";
+  type?: "text" | "number" | "checkbox" | "textarea" | "datetime-local" | "url" | "json";
   required?: boolean;
+  help?: string;
 };
 export const catalogLabels: Record<Catalog, string> = {
   alunos: "Alunos",
   equipes: "Equipes",
   turmas: "Turmas",
   professores: "Professores",
-  eventos: "Eventos",
+  eventos: "Evento e horários",
   noticias: "Notícias",
-  largadas: "Largadas",
+  largadas: "Resultados por rodada",
   inscricoes: "Inscrições",
 };
 export const recordFields: Partial<Record<Catalog, DataField[]>> = {
   alunos: [
+    { key: "idGoogle", label: "UID da conta Firebase", required: true },
     { key: "nome", label: "Nome completo", required: true },
     { key: "ra", label: "RA", required: true },
     { key: "campus", label: "Campus", required: true },
@@ -27,6 +29,29 @@ export const recordFields: Partial<Record<Catalog, DataField[]>> = {
     { key: "ies", label: "Instituição", required: true },
     { key: "logotipoUrl", label: "Endereço do logotipo", type: "url" },
     { key: "competidora", label: "Equipe competidora", type: "checkbox" },
+  ],
+  eventos: [
+    { key: "nome", label: "Nome do evento", required: true },
+    { key: "edicao", label: "Edição" },
+    { key: "data", label: "Data e hora", type: "datetime-local" },
+    { key: "dataFim", label: "Data e hora de encerramento", type: "datetime-local" },
+    { key: "local", label: "Local" },
+    { key: "rodadaAtual", label: "Rodada atual", type: "number" },
+    {
+      key: "programacao",
+      label: "Programação e horários (JSON)",
+      type: "json",
+      help: 'Use uma lista de itens, por exemplo: [{"horario":"09:00","titulo":"Credenciamento","descricao":"Recepção das equipes","etapa":"Classificatória"}].',
+    },
+  ],
+  professores: [
+    { key: "nome", label: "Nome completo", required: true },
+    { key: "email", label: "E-mail" },
+  ],
+  turmas: [
+    { key: "uc", label: "Unidade curricular", required: true },
+    { key: "professor1", label: "Professor 1" },
+    { key: "professor2", label: "Professor 2" },
   ],
   noticias: [
     { key: "titulo", label: "Título", required: true },
@@ -39,7 +64,7 @@ export const recordFields: Partial<Record<Catalog, DataField[]>> = {
   largadas: [
     { key: "equipe", label: "Identificador da equipe", required: true },
     { key: "rodada", label: "Rodada", type: "number", required: true },
-    { key: "distancia", label: "Distância (m)", type: "number" },
+    { key: "distancia", label: "Distância oficial (m)", type: "number" },
     { key: "dns", label: "Não largou (DNS)", type: "checkbox" },
     { key: "noShow", label: "Não compareceu", type: "checkbox" },
   ],
@@ -78,6 +103,8 @@ export const fieldLabels: Record<string, string> = {
   imagemUrl: "Imagem",
   dataPublicacao: "Publicação",
   validoAte: "Válida até",
+  programacao: "Programação e horários",
+  dataFim: "Encerramento",
   professor1: "Professor 1",
   professor2: "Professor 2",
   event_id: "Evento",
