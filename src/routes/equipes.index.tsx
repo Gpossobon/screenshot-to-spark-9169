@@ -30,7 +30,7 @@ function TeamsPage() {
             {error.message === "UNAUTHENTICATED" ? (
               <>
                 Faça{" "}
-                <Link to="/" className="font-semibold text-primary underline underline-offset-4">
+                <Link to="/login" className="font-semibold text-primary underline underline-offset-4">
                   login
                 </Link>{" "}
                 para ver as equipes.

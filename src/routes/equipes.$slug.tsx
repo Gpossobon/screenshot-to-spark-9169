@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { apiJson, ApiError, type Raw } from "@/lib/mt-api";
-import { mapApiTeam, mapApiStarts } from "@/lib/portal-content";
+import { captainNameFromMembers, mapApiTeam, mapApiStarts } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
 import { membersQuery, startsByTeamQuery } from "@/lib/api-endpoints";
 import { PortalLayout, PortalSection } from "@/components/portal/PortalLayout";
@@ -51,6 +51,7 @@ function TeamDetails() {
         String(m["nome"] ?? m["full_name"] ?? m["user_id"] ?? m["idGoogle"] ?? m["id"] ?? ""),
       )
     : team.members;
+  const captain = captainNameFromMembers(team.captain, rawMembers);
   return (
     <PortalLayout>
       <PortalSection>
@@ -66,7 +67,7 @@ function TeamDetails() {
         </div>
         <p className="mt-6 flex items-center gap-2">
           <Crown className="size-4 text-primary" />
-          Capitão: {team.captain || "Não informado"}
+          Capitão: {captain || "Não informado"}
         </p>
         <h2 className="mt-10 font-display text-xl font-bold">Integrantes ({members.length})</h2>
         <ul className="mt-4 divide-y divide-border">

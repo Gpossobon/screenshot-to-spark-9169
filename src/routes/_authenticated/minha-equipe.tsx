@@ -163,7 +163,7 @@ function MyTeamPage() {
           />
           <SummaryItem
             icon={<Crown aria-hidden="true" className="size-6 sm:size-7" />}
-            value={captain ? captain.full_name : team ? field(team, "capitao") : "—"}
+            value={captain?.full_name || "Não informado"}
             label="Capitão"
           />
           <SummaryItem

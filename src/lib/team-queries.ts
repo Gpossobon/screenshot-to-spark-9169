@@ -57,7 +57,7 @@ export const myTeamQueryOptions = (userId: string) =>
         members.push({
           team_id: teamId,
           user_id: uid,
-          full_name: me?.profile ? field(me.profile, "nome") : uid,
+          full_name: me?.profile ? field(me.profile, "nome") : "Nome não informado",
           ra: me?.profile ? field(me.profile, "ra") : "",
           role: uid === captainId ? "captain" : "member",
           joined_at: "",

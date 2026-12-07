@@ -20,7 +20,7 @@ export function ApiPageError({ error, reset }: ErrorComponentProps) {
         </p>
         <div className="mt-6 flex gap-3">
           <Button asChild>
-            <Link to="/">Login</Link>
+            <Link to="/login">Login administrativo</Link>
           </Button>
           <Button
             variant="outline"
@@ -41,7 +41,7 @@ export function ApiNotFound() {
     <PortalLayout>
       <PortalSection>
         <h1 className="font-headline text-3xl">Registro não encontrado</h1>
-        <Link to="/inicio" className="mt-4 inline-block text-primary underline">
+        <Link to="/" className="mt-4 inline-block text-primary underline">
           Voltar ao início
         </Link>
       </PortalSection>

@@ -9,7 +9,7 @@ import { buildStandings, type Race } from "./portal-rules";
  * `source: "official"` — the pages need no other change.
  */
 export type ContentSource = "demo" | "official";
-export type Sourced<T> = { source: ContentSource; items: T };
+export type Sourced<T> = { source: ContentSource; items: T; unavailable?: boolean };
 
 export type EventInfo = {
   name: string;
@@ -168,6 +168,44 @@ export const portalQueries = {
     }),
 };
 
+async function readPublicList(path: string) {
+  const { apiFetch } = await import("./api-client");
+  const response = await apiFetch(path);
+  if (response.status === 401 || response.status === 403) return { rows: [], unavailable: true };
+  if (!response.ok) throw new Error(`api-public-${response.status}`);
+  return { rows: extractTeamList(await response.json()), unavailable: false };
+}
+
+/** Anonymous classification reads never redirect visitors to the admin login. */
+export const publicClassificationQueries = {
+  teams: () =>
+    queryOptions({
+      queryKey: ["portal", "public-classification", "teams"],
+      queryFn: async (): Promise<Sourced<Team[]>> => {
+        const result = await readPublicList("/equipes");
+        return {
+          source: "official",
+          items: result.rows.map(mapApiTeam),
+          ...(result.unavailable ? { unavailable: true } : {}),
+        };
+      },
+      retry: false,
+    }),
+  races: () =>
+    queryOptions({
+      queryKey: ["portal", "public-classification", "races"],
+      queryFn: async (): Promise<Sourced<Race[]>> => {
+        const result = await readPublicList("/largadas");
+        return {
+          source: "official",
+          items: mapApiStarts(result.rows),
+          ...(result.unavailable ? { unavailable: true } : {}),
+        };
+      },
+      retry: false,
+    }),
+};
+
 /** Standings are always derived from race results, never stored separately. */
 export function standingsFrom(teams: Sourced<Team[]>, races: Sourced<Race[]>) {
   return {
@@ -197,9 +235,19 @@ const personName = (v: unknown) =>
     : v && typeof v === "object"
       ? str((v as RawTeam)["nome"] ?? (v as RawTeam)["name"])
       : "";
+const personId = (v: RawTeam) => str(v["idGoogle"] ?? v["user_id"] ?? v["id"]).trim();
+
+/** Resolves a stored captain UID through the team's member records. */
+export function captainNameFromMembers(captain: unknown, members: RawTeam[]): string {
+  if (captain && typeof captain === "object") return personName(captain).trim();
+  const id = str(captain).trim();
+  const member = members.find((row) => personId(row) === id);
+  if (member) return personName(member).trim();
+  return id.includes(" ") ? id : "";
+}
 
 /** Maps one team from GET /equipes, accepting Portuguese or English field names. */
-export function mapApiTeam(raw: RawTeam, index: number): Team {
+export function mapApiTeam(raw: RawTeam, index: number, memberRecords?: RawTeam[]): Team {
   // Some stored documents have accidental whitespace in keys and values.
   const fields = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key.trim(), value]));
   const name = str(fields["nome"] ?? fields["name"]).trim() || `Equipe ${index + 1}`;
@@ -224,7 +272,9 @@ export function mapApiTeam(raw: RawTeam, index: number): Team {
         .toUpperCase(),
     tone: tones[index % tones.length] ?? "brand",
     logoUrl: validImage(str(fields["logoUrl"] ?? fields["logotipoUrl"] ?? fields["logo"])),
-    captain: personName(fields["capitao"] ?? fields["captain"]).trim(),
+    captain: memberRecords
+      ? captainNameFromMembers(fields["capitao"] ?? fields["captain"], memberRecords)
+      : personName(fields["capitao"] ?? fields["captain"]).trim(),
     members,
     course: str(fields["curso"] ?? fields["course"] ?? fields["ies"]),
   };
@@ -254,7 +304,15 @@ export const apiTeamsQueryOptions = () =>
       if (res.status === 401) throw new Error("UNAUTHENTICATED");
       if (!res.ok) throw new Error(`api-equipes-${res.status}`);
       const payload = (await res.json()) as unknown;
-      return extractTeamList(payload).map(mapApiTeam);
+      return Promise.all(
+        extractTeamList(payload).map(async (raw, index) => {
+          const team = mapApiTeam(raw, index);
+          const members = await apiJson<RawTeam[]>(
+            `/equipes/${encodeURIComponent(team.slug)}/integrantes`,
+          );
+          return mapApiTeam(raw, index, members);
+        }),
+      );
     },
     retry: false,
   });

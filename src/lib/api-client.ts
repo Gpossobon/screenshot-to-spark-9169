@@ -17,8 +17,19 @@ export function setApiToken(token: string | null) {
 }
 
 function keepSession(res: Response) {
-  const s = res.headers.get("x-mt-session");
-  if (s && typeof window !== "undefined") window.localStorage.setItem(SESSION_KEY, s);
+  const incoming = res.headers.get("x-mt-session");
+  if (!incoming || typeof window === "undefined") return;
+  const cookies = new Map<string, string>();
+  for (const header of [window.localStorage.getItem(SESSION_KEY) ?? "", incoming]) {
+    for (const pair of header.split(";")) {
+      const separator = pair.indexOf("=");
+      if (separator < 1) continue;
+      const name = pair.slice(0, separator).trim();
+      const value = pair.slice(separator + 1).trim();
+      if (name) cookies.set(name, `${name}=${value}`);
+    }
+  }
+  window.localStorage.setItem(SESSION_KEY, [...cookies.values()].join("; "));
 }
 
 /** POST /auth/login; on 200 stores data.csrfToken for later calls. */

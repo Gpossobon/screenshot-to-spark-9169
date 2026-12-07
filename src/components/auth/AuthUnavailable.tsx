@@ -8,7 +8,7 @@ export function AuthUnavailable({ title, message }: { title: string; message: st
     <AuthLayout mode="none" title={title} subtitle="MouseTrap Car Race">
       <FormAlert tone="error">{message}</FormAlert>
       <Button asChild variant="race" size="auth" className="mt-6">
-        <Link to="/">Voltar para o login</Link>
+        <Link to="/login">Voltar para o login</Link>
       </Button>
     </AuthLayout>
   );

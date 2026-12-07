@@ -65,7 +65,7 @@ function ResetPasswordPage() {
       return;
     }
     setSubmitting(false);
-    navigate({ to: "/", replace: true });
+    navigate({ to: "/login", replace: true });
   }
 
   return (
