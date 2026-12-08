@@ -1,41 +1,60 @@
-import {
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-  signOut,
-  type User,
-} from "firebase/auth";
-import { fbAuth } from "@/integrations/firebase/client";
+import { apiFetch, apiLogin, setApiToken } from "./api-client";
+import { refreshCsrf } from "./mt-api";
 
+/** Compatibility identity supplied only by the MouseTrap API session. */
 export type AppUser = {
   id: string;
   email: string;
   emailVerified: boolean;
-  user_metadata: { full_name?: string | undefined; name?: string | undefined };
+  isAdmin: boolean;
+  user_metadata: { full_name?: string; name?: string };
 };
 export type AppSession = { user: AppUser };
 
-function toAppUser(user: User): AppUser {
+type ApiUser = Record<string, unknown>;
+type MeResponse = {
+  data?: { user?: ApiUser; profile?: ApiUser | null } | ApiUser | null;
+};
+
+function toAppUser(user: ApiUser, profile?: ApiUser | null): AppUser | null {
+  const id = user["uid"] ?? user["id"] ?? user["user_id"] ?? user["sub"];
+  if (typeof id !== "string" || !id) return null;
+  const fullName = profile?.["full_name"] ?? profile?.["nome"];
+  const name = user["name"] ?? user["full_name"] ?? fullName;
+  const verified = user["emailVerified"] ?? user["email_verified"] ?? true;
   return {
-    id: user.uid,
-    email: user.email ?? "",
-    emailVerified: user.emailVerified,
-    user_metadata: user.displayName ? { full_name: user.displayName } : {},
+    id,
+    email: typeof user["email"] === "string" ? user["email"] : "",
+    emailVerified: verified === true,
+    isAdmin: user["isAdmin"] === true,
+    user_metadata: {
+      ...(typeof fullName === "string" ? { full_name: fullName } : {}),
+      ...(typeof name === "string" ? { name } : {}),
+    },
   };
 }
 
-/** Wait for Firebase to restore its persisted browser session before checking identity. */
+/** Read identity from the API session; a CSRF token by itself never means signed in. */
 export async function getCurrentUser(): Promise<AppUser | null> {
   if (typeof window === "undefined") return null;
-  const auth = fbAuth();
-  await auth.authStateReady();
-  if (!auth.currentUser) return null;
-  await auth.currentUser.reload();
-  await auth.currentUser?.getIdToken(true);
-  return auth.currentUser ? toAppUser(auth.currentUser) : null;
+  try {
+    const response = await apiFetch("/auth/me");
+    if (!response.ok) return null;
+    const payload = (await response.json().catch(() => null)) as MeResponse | null;
+    const data = payload?.data;
+    if (!data || typeof data !== "object") return null;
+    const user =
+      "user" in data && data.user && typeof data.user === "object" ? data.user : (data as ApiUser);
+    const profile =
+      "profile" in data && data.profile && typeof data.profile === "object" ? data.profile : null;
+    return toAppUser(user, profile);
+  } catch {
+    return null;
+  }
 }
 
 export function forgetCurrentUser() {
-  /* React Query caches are cleared by the caller. */
+  // API identity is re-read from /auth/me whenever a private route needs it.
 }
 
 export async function requireCurrentUser(): Promise<AppUser> {
@@ -46,18 +65,20 @@ export async function requireCurrentUser(): Promise<AppUser> {
 
 export async function signIn(email: string, password: string) {
   forgetCurrentUser();
-  await signInWithEmailAndPassword(fbAuth(), email, password);
+  setApiToken(null);
+  await apiLogin(email, password);
+  await refreshCsrf();
 }
 
 export async function sendVerificationEmail() {
-  const user = fbAuth().currentUser;
-  if (!user) throw new Error("NOT_AUTHENTICATED");
-  await sendEmailVerification(user, {
-    url: `${window.location.origin}/verificar-email`,
-  });
+  throw new Error("A confirmação de e-mail deve ser solicitada pelo serviço de autenticação.");
 }
 
 export async function signOutUser() {
-  await signOut(fbAuth());
-  forgetCurrentUser();
+  try {
+    await apiFetch("/auth/logout", { method: "POST" });
+  } finally {
+    setApiToken(null);
+    forgetCurrentUser();
+  }
 }
