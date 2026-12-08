@@ -1,5 +1,5 @@
 import { requireCurrentUser } from "./firebase-auth";
-import { getFirestoreRow, isFirestoreAdmin } from "./firestore-data";
+import { getFirestoreRow } from "./firestore-data";
 import type { Raw } from "./mt-api";
 import { teamCaptainId } from "./team-rules";
 
@@ -11,7 +11,7 @@ export async function requireTeamManager(id: string): Promise<Raw> {
   const user = await requireCurrentUser();
   const team = await getFirestoreRow("equipes", id);
   if (!team) throw new Error("Equipe não encontrada.");
-  if (!isTeamCaptain(team as Raw, user.id) && !(await isFirestoreAdmin(user.id)))
+  if (!isTeamCaptain(team as Raw, user.id) && !user.isAdmin)
     throw new Error(
       "Somente o capitão desta equipe ou um administrador pode alterar este registro.",
     );
@@ -20,7 +20,7 @@ export async function requireTeamManager(id: string): Promise<Raw> {
 
 export async function requireVerifiedAdmin() {
   const user = await requireCurrentUser();
-  if (!(await isFirestoreAdmin(user.id)))
+  if (!user.isAdmin)
     throw new Error("Somente administradores podem realizar esta operação.");
   return user;
 }
