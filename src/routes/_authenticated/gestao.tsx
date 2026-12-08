@@ -41,6 +41,7 @@ const pickCatalog = (s: string | undefined): Catalog => catalogs.find((c) => c =
 
 function editableInitial(catalog: Catalog, row: Raw | undefined): Raw {
   if (!row) return {};
+  if (catalog === "largadas") return { ...row, equipe: row["equipe"] ?? row["team_id"] ?? row["teamId"] ?? "" };
   if (catalog !== "eventos") return row;
   return {
     ...row,
@@ -78,6 +79,17 @@ function CatalogPage() {
   const catalog = pickCatalog(search.catalog);
   const id = search.id ?? "";
   const { data: records } = useSuspenseQuery(catalogQuery(catalog));
+  const teams = useQuery({ ...catalogQuery("equipes"), enabled: catalog === "largadas" });
+  const teamRows = teams.data ?? [];
+  const teamNameById = new Map<string, string>();
+  const teamOptions = teamRows.map((team) => {
+    const id = String(team["id"] ?? team["idGoogle"] ?? "");
+    const name = String(team["nome"] ?? team["name"] ?? id);
+    if (id) teamNameById.set(id, name);
+    const slug = team["slug"];
+    if (typeof slug === "string" && slug) teamNameById.set(slug, name);
+    return { value: id, label: name };
+  }).filter((option) => option.value);
   const detail = useQuery({ ...recordQuery(catalog, id), enabled: !!id });
   const members = useQuery({ ...membersQuery(id), enabled: !!id && catalog === "equipes" });
   const byRound = useQuery({
@@ -215,8 +227,12 @@ function CatalogPage() {
               <Input name="round" type="number" min={1} defaultValue={search.round ?? ""} />
             </label>
             <label className="text-sm">
-              Identificador da equipe
-              <Input name="team" defaultValue={search.team ?? ""} />
+              Equipe
+              <Select value={search.team ?? ""} onValueChange={(team) => navigate({ to: ".", search: { catalog, ...(search.round ? { round: search.round } : {}), team } })}>
+                <SelectTrigger className="w-56"><SelectValue placeholder="Todas as equipes" /></SelectTrigger>
+                <SelectContent>{teamOptions.map((team) => <SelectItem key={team.value} value={team.value}>{team.label}</SelectItem>)}</SelectContent>
+              </Select>
+              <input type="hidden" name="team" value={search.team ?? ""} />
             </label>
             <Button type="submit" variant="outline">
               Consultar
@@ -249,7 +265,9 @@ function CatalogPage() {
               {rows.map((r, i) => (
                 <tr key={field(r, "id", "idGoogle") || i} className="border-t border-border">
                   <td className="max-w-sm py-3 pr-4 font-semibold">
-                    {field(r, "nome", "titulo", "uc", "equipe", "team_id") || `Registro ${i + 1}`}
+                    {catalog === "largadas"
+                      ? teamNameById.get(field(r, "equipe", "team_id", "teamId")) || "Equipe não encontrada"
+                      : field(r, "nome", "titulo", "uc", "equipe", "team_id") || `Registro ${i + 1}`}
                   </td>
                   <td className="break-all py-3 text-sm text-muted-foreground">
                     {field(r, "id", "idGoogle")}
@@ -319,6 +337,8 @@ function CatalogPage() {
                               typeof x === "object" ? field(x as Raw, "nome", "id") : String(x),
                             )
                             .join(", ")
+                        : ["equipe", "team_id", "teamId"].includes(k) && catalog === "largadas"
+                          ? teamNameById.get(String(v)) ?? "Equipe não encontrada"
                         : typeof v === "boolean"
                           ? v
                             ? "Sim"
@@ -392,7 +412,11 @@ function CatalogPage() {
           </DialogHeader>
           <RecordForm
             key={`${catalog}-${id}-${creating}`}
-            fields={recordFields[catalog] ?? []}
+            fields={(recordFields[catalog] ?? []).map((f) =>
+              catalog === "largadas" && f.key === "equipe"
+                ? { ...f, type: "select", options: teamOptions }
+                : f,
+            )}
             initial={editing ? editableInitial(catalog, detail.data) : {}}
             onSave={async (body) => {
               if (creating) await createRecord(catalog, body);
