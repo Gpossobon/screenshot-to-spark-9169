@@ -8,7 +8,7 @@ import { isAdminQueryOptions } from "@/lib/captain-requests";
 const actions = [
   { matches: (path: string) => path === "/evento", catalog: "eventos", label: "Editar evento e horários" },
   { matches: (path: string) => path.startsWith("/equipes"), catalog: "equipes", label: "Editar equipes" },
-  { matches: (path: string) => path === "/classificacao" || path === "/resultados", catalog: "largadas", label: "Editar classificação e resultados" },
+  { matches: (path: string) => path === "/classificacao", catalog: "largadas", label: "Editar classificação" },
   { matches: (path: string) => path.startsWith("/noticias"), catalog: "noticias", label: "Editar notícias" },
 ] as const;
 

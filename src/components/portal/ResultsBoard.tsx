@@ -1,35 +1,95 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Pencil, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuthSession } from "@/hooks/use-auth-session";
+import { isAdminQueryOptions } from "@/lib/captain-requests";
 import type { Team } from "@/lib/portal-content";
 import type { Race } from "@/lib/portal-rules";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RoundEditorDialog } from "./RoundEditorDialog";
 
-export function ResultsBoard({ races, teams }: { races: Race[]; teams: Team[] }) {
+export function ResultsBoard({
+  races,
+  teams,
+  adminEditing = false,
+}: {
+  races: Race[];
+  teams: Team[];
+  adminEditing?: boolean;
+}) {
+  const [editingRound, setEditingRound] = useState<number | null>(null);
+  const { session } = useAuthSession();
+  const userId = session?.user.id ?? "";
+  const { data: isAdmin } = useQuery({
+    ...isAdminQueryOptions(userId),
+    enabled: adminEditing && !!userId,
+  });
   const completed = races.filter((r) => r.status === "realizada");
   const last = completed.at(-1);
-  const byId = new Map(teams.map((t) => [t.slug, t]));
+  const byId = new Map(teams.flatMap((team) => [[team.slug, team], [team.firestoreId, team]]));
+  const canEdit = adminEditing && !!isAdmin;
+  const nextRound = Math.max(0, ...completed.map((race) => Number(race.id.replace("rodada-", "")))) + 1;
   if (!last)
     return (
-      <p className="py-10 text-center text-muted-foreground">Nenhuma largada divulgada ainda.</p>
+      <div>
+        <p className="py-10 text-center text-muted-foreground">Nenhuma largada divulgada ainda.</p>
+        {canEdit && (
+          <div className="flex justify-center">
+            <Button variant="outline" onClick={() => setEditingRound(nextRound)}>
+              <Plus aria-hidden="true" /> Adicionar rodada
+            </Button>
+          </div>
+        )}
+        {editingRound !== null && (
+          <RoundEditorDialog
+            round={editingRound}
+            teams={teams}
+            open
+            onOpenChange={(open) => {
+              if (!open) setEditingRound(null);
+            }}
+          />
+        )}
+      </div>
     );
   return (
-    <Tabs defaultValue={last.id} className="gap-0">
-      <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-b-none bg-ink p-2">
-        {completed.map((r) => (
-          <TabsTrigger
-            key={r.id}
-            value={r.id}
-            className="text-ink-foreground data-[state=active]:bg-ink-foreground data-[state=active]:text-ink"
-          >
-            {r.name}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      {completed.map((race) => (
-        <TabsContent key={race.id} value={race.id} className="mt-0">
-          <div className="overflow-x-auto rounded-b-lg border border-border bg-card">
-            <p className="border-b border-border px-5 py-3 text-sm text-muted-foreground">
-              {race.category}
-            </p>
+    <div className="space-y-3">
+      {canEdit && (
+        <div className="flex justify-end">
+          <Button variant="outline" onClick={() => setEditingRound(nextRound)}>
+            <Plus aria-hidden="true" /> Adicionar rodada
+          </Button>
+        </div>
+      )}
+      <Tabs defaultValue={last.id} className="gap-0">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-b-none bg-ink p-2">
+          {completed.map((r) => (
+            <TabsTrigger
+              key={r.id}
+              value={r.id}
+              className="text-ink-foreground data-[state=active]:bg-ink-foreground data-[state=active]:text-ink"
+            >
+              {r.name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {completed.map((race) => (
+          <TabsContent key={race.id} value={race.id} className="mt-0">
+            <div className="overflow-x-auto rounded-b-lg border border-border bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
+                <p className="text-sm text-muted-foreground">{race.category}</p>
+                {canEdit && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setEditingRound(Number(race.id.replace("rodada-", "")))}
+                  >
+                    <Pencil aria-hidden="true" /> Editar rodada
+                  </Button>
+                )}
+              </div>
             <table className="w-full text-left">
               <caption className="sr-only">Resultados da {race.name}</caption>
               <thead>
@@ -51,7 +111,7 @@ export function ResultsBoard({ races, teams }: { races: Race[]; teams: Team[] })
                       <Link
                         className="font-semibold hover:text-primary"
                         to="/equipes/$slug"
-                        params={{ slug: r.teamSlug }}
+                        params={{ slug: byId.get(r.teamSlug)?.slug ?? r.teamSlug }}
                       >
                         {byId.get(r.teamSlug)?.name ?? r.teamSlug}
                       </Link>
@@ -66,9 +126,20 @@ export function ResultsBoard({ races, teams }: { races: Race[]; teams: Team[] })
                 ))}
               </tbody>
             </table>
-          </div>
-        </TabsContent>
-      ))}
-    </Tabs>
+            </div>
+          </TabsContent>
+        ))}
+      </Tabs>
+      {editingRound !== null && (
+        <RoundEditorDialog
+          round={editingRound}
+          teams={teams}
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditingRound(null);
+          }}
+        />
+      )}
+    </div>
   );
 }

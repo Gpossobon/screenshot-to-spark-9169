@@ -34,7 +34,7 @@ function ResultsPage() {
           source={races.source}
           className="mb-8"
         />
-        <ResultsBoard races={races.items} teams={teams.items} />
+        <ResultsBoard races={races.items} teams={teams.items} adminEditing />
       </PortalSection>
     </PortalLayout>
   );

@@ -31,6 +31,7 @@ export type EmblemTone = "brand" | "ink" | "steel";
 
 export type Team = {
   slug: string;
+  firestoreId: string;
   name: string;
   abbreviation: string;
   tone: EmblemTone;
@@ -322,6 +323,7 @@ export function mapApiTeam(raw: RawTeam, index: number, memberRecords?: RawTeam[
   const tones: EmblemTone[] = ["brand", "ink", "steel"];
   return {
     slug: str(fields["slug"] ?? fields["id"]).trim() || name.toLowerCase().replace(/\s+/g, "-"),
+    firestoreId: str(fields["id"]).trim(),
     name,
     abbreviation:
       str(fields["sigla"] ?? fields["abbreviation"]) ||

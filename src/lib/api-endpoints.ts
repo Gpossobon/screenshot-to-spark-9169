@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import { arrayUnion, serverTimestamp } from "firebase/firestore";
+import { arrayUnion, collection, doc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { fbDb } from "@/integrations/firebase/client";
 import { requireCurrentUser } from "./firebase-auth";
 import { MAX_TEAM_SIZE, teamCaptainId } from "./team-rules";
 import { field, type Raw } from "./mt-api";
@@ -214,4 +215,59 @@ export async function deleteRecord(catalog: Catalog, id: string) {
   await requireAdmin();
   const { deleteFirestoreRow } = await import("./firestore-data");
   await deleteFirestoreRow(catalog, id);
+}
+
+export type RoundTeamResult = {
+  teamId: string;
+  attended: boolean;
+  dns: boolean;
+  distance: number;
+};
+
+export async function saveRoundResults(round: number, entries: RoundTeamResult[], existing: Raw[]) {
+  await requireAdmin();
+  if (!Number.isInteger(round) || round < 1) throw new Error("Informe uma rodada válida.");
+  if (entries.some((entry) => !entry.teamId.trim())) throw new Error("Selecione uma equipe.");
+  if (new Set(entries.map((entry) => entry.teamId)).size !== entries.length)
+    throw new Error("Cada equipe pode aparecer apenas uma vez na rodada.");
+  if (entries.some((entry) => entry.attended && !entry.dns && (!Number.isFinite(entry.distance) || entry.distance < 0)))
+    throw new Error("Informe uma distância válida para cada equipe presente.");
+
+  const db = fbDb();
+  const batch = writeBatch(db);
+  const available = new Map<string, Raw[]>();
+  for (const row of existing) {
+    const teamId = field(row, "equipe", "team_id", "teamId");
+    if (!teamId) continue;
+    const group = available.get(teamId) ?? [];
+    group.push(row);
+    available.set(teamId, group);
+  }
+
+  const retained = new Set<string>();
+  for (const entry of entries) {
+    const matches = available.get(entry.teamId) ?? [];
+    const current = matches.shift();
+    const ref = current?.["id"]
+      ? doc(db, "largadas", String(current["id"]))
+      : doc(collection(db, "largadas"));
+    if (current?.["id"]) retained.add(String(current["id"]));
+    batch.set(
+      ref,
+      {
+        equipe: entry.teamId,
+        rodada: round,
+        distancia: entry.attended && !entry.dns ? entry.distance : 0,
+        dns: entry.attended && entry.dns,
+        noShow: !entry.attended,
+      },
+      { merge: true },
+    );
+  }
+
+  for (const row of existing) {
+    const id = String(row["id"] ?? "");
+    if (id && !retained.has(id)) batch.delete(doc(db, "largadas", id));
+  }
+  await batch.commit();
 }
