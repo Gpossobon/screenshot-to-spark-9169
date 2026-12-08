@@ -1,7 +1,7 @@
 import { requireCurrentUser } from "@/lib/firebase-auth";
 import { field, type Raw } from "@/lib/mt-api";
 import { teamCaptainId } from "@/lib/team-rules";
-import { isFirestoreAdmin, listFirestoreRows, updateFirestoreRow } from "@/lib/firestore-data";
+import { listFirestoreRows, updateFirestoreRow } from "@/lib/firestore-data";
 
 function namedMember(value: unknown, profiles: Map<string, string>) {
   if (typeof value === "string") {
@@ -18,7 +18,7 @@ function namedMember(value: unknown, profiles: Map<string, string>) {
 /** Denormalize names into public team documents without publishing academic fields. */
 export async function syncPublicTeamRoster() {
   const user = await requireCurrentUser();
-  if (!(await isFirestoreAdmin(user.id))) throw new Error("Somente administradores podem sincronizar nomes.");
+  if (!user.isAdmin) throw new Error("Somente administradores podem sincronizar nomes.");
 
   const [teams, students] = await Promise.all([
     listFirestoreRows("equipes"),
