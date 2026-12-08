@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
@@ -146,7 +146,6 @@ function NotificationsButton() {
 }
 
 function ProfileMenu() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, loading } = useAuthSession();
   const userId = session?.user.id ?? "";
@@ -173,7 +172,7 @@ function ProfileMenu() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await signOutUser();
-    navigate({ to: "/", replace: true });
+    window.location.replace("/");
   }
 
   return (

@@ -1,18 +1,16 @@
-import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, UserRound } from "lucide-react";
 import { signOutUser } from "@/lib/firebase-auth";
 
 /** Discreet signed-in identity for the header, with a sign-out action. */
 export function AccountBadge({ email }: { email: string }) {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await signOutUser();
-    navigate({ to: "/", replace: true });
+    window.location.replace("/");
   }
 
   return (

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { isAdminQueryOptions } from "@/lib/captain-requests";
@@ -25,7 +25,6 @@ import { syncPublicTeamRoster } from "@/lib/team-public-roster";
 
 /** Header used only by the "Minha Equipe" page. */
 export function TeamHeader() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session } = useAuthSession();
   const userId = session?.user.id ?? "";
@@ -49,7 +48,7 @@ export function TeamHeader() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await signOutUser();
-    navigate({ to: "/", replace: true });
+    window.location.replace("/");
   }
 
   return (

@@ -8,9 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormAlert } from "@/components/auth/FormAlert";
-import { listFirestoreRows } from "@/lib/firestore-data";
 import { saveRoundResults, type RoundTeamResult } from "@/lib/api-endpoints";
-import { field, type Raw } from "@/lib/mt-api";
+import { apiJson, field, type Raw } from "@/lib/mt-api";
 import type { Team } from "@/lib/portal-content";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -50,7 +49,7 @@ export function RoundEditorDialog({
     setLoading(true);
     setError("");
     setNewTeam("");
-    void listFirestoreRows("largadas")
+    void apiJson<Raw[]>("/largadas")
       .then((rows) => {
         if (!active) return;
         const starts = rows.filter((row) => roundOf(row as Raw) === round);

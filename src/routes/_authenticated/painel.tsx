@@ -1,5 +1,5 @@
 import { ApiPageError, ApiNotFound } from "@/components/portal/ApiPageError";
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Flag, LogOut, Users } from "lucide-react";
 import mascot from "@/assets/mouse-racetrap-mascote.png.asset.json";
@@ -40,7 +40,6 @@ export const Route = createFileRoute("/_authenticated/painel")({
 });
 
 function DashboardPage() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = Route.useRouteContext();
   const { data: profile } = useSuspenseQuery(academicProfileQueryOptions(user.id));
@@ -49,7 +48,7 @@ function DashboardPage() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await signOutUser();
-    navigate({ to: "/", replace: true });
+    window.location.replace("/");
   }
 
   const meta = user.user_metadata as { full_name?: string; name?: string };

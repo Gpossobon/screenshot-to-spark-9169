@@ -22,9 +22,9 @@
 - Academic data rules live in `src/lib/academic-profile.ts` (tested); `academic-profile-queries.ts` reads and writes the signed-in user's Firestore record in `alunos`.
 - Team reads and permitted membership writes use `team-queries.ts` and `api-endpoints.ts`; Firestore rules enforce permissions because browser checks are not authorization.
 - Captain approval is stored in `captainRequests`; current admin records use generated IDs and the Firebase UID in `admins/{docId}.idGoogle`. Keep the UID allowlist in `firestore.rules` synchronized with those records. Team creation requires an approved request.
-- Public portal pages (`/inicio`, `/evento`, `/equipes`, `/classificacao`, `/resultados`, `/noticias`) read Firestore through `portalQueries` in `src/lib/portal-content.ts`. Standings are always derived from race results via `src/lib/portal-rules.ts` (tested).
+- All route data access must go through the MouseTrap API. Do not query or mutate Firestore from the browser; public and private API access rules belong in the API.
 - Login, session persistence, email verification, password recovery, and sign-out use Firebase Auth. Never treat locally cached app data as an identity or authorization source.
-- Legacy API transport remains isolated in `src/routes/api/mt/$.ts`; Firestore-backed application data must use Firebase SDK and must not fall back to the external API.
+- API requests use the same-origin relay in `src/routes/api/mt/$.ts`; the relay forwards them to the deployed MouseTrap API.
 - Firebase Auth is initialized lazily in `src/integrations/firebase/client.ts`; identity comes from Firebase Auth. Firestore rules must authorize every database operation; API session credentials do not authorize Firebase access.
 - `firebase-auth.ts` wraps Firebase Auth and private pages validate the restored Firebase session before rendering.
 - Catalog reads and permitted writes use `firestore-data.ts` and `api-endpoints.ts`; `/gestao` is the scoped admin interface and Firestore rules are authoritative.

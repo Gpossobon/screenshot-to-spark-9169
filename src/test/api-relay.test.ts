@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { createRelayHeaders } from "@/routes/api/mt/$";
+import { createRelayHeaders, getUpstreamOrigin } from "@/routes/api/mt/$";
 
 describe("API relay headers", () => {
+  it("uses localhost when no upstream is configured", () => {
+    expect(getUpstreamOrigin("")).toBe("http://localhost:3000");
+  });
+
+  it("prefers the configured upstream and removes trailing slashes", () => {
+    expect(getUpstreamOrigin("https://api.example.test/")).toBe("https://api.example.test");
+  });
+
   it("does not forward the browser Origin on the server-to-server login request", () => {
     const request = new Request("http://localhost:8080/api/mt/auth/login", {
       method: "POST",

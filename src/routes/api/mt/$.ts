@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-const UPSTREAM = "https://apimousetrap.enki.dev.br";
+export function getUpstreamOrigin(configuredOrigin = import.meta.env.VITE_MT_API_ORIGIN) {
+  return (configuredOrigin?.trim() || "http://localhost:3000").replace(/\/+$/, "");
+}
+
+const UPSTREAM = getUpstreamOrigin();
 
 /**
  * Same-origin relay to the MouseTrap API. The browser blocks the API's

@@ -24,19 +24,26 @@ npm run dev
 ```
 
 The front-end sends API requests through its same-origin `/api/mt` relay, which
-forwards them to the deployed API and preserves the session for the browser.
+forwards them to the configured API and preserves the session for the browser.
+The relay defaults to `http://localhost:3000`; set `VITE_MT_API_ORIGIN` in the
+front-end environment to override it (for example, the deployed API origin in
+production).
 
 ## Firebase
 
 Authentication uses the MouseTrap API. The browser sends the API session cookie
-through the same-origin relay; login, email verification, and password recovery
-are handled by the API.
+through the same-origin relay; login and password recovery are handled by the
+API, while Firebase's default action handler completes email verification.
 
-To confirm email addresses through the API, configure the Firebase Authentication
-email-verification template to use the front end's custom action handler at
-`/verificar-email`. The handler receives Firebase's `mode=verifyEmail` and
-`oobCode` parameters and submits the one-time code to the API. Without this
-custom action URL, Firebase's default handler processes the link itself.
+Email verification uses Firebase's default action handler, which completes the
+verification before redirecting the user to the front end. Leave the Firebase
+template's action URL at its default. The API sets `FIREBASE_EMAIL_CONTINUE_URL`
+as the post-verification destination and adds `mode=verified`; it defaults to
+`http://localhost:8080/verificar-email` and should be set to the public front-end
+route in production. Firebase's authorized domains must include the host used
+by that URL. The front end shows the confirmation result, and `/auth/me` reads
+the current verification status from Firebase so an existing session can
+continue without requiring another login.
 
 The app also uses Firestore in project `mousetrapraceuniritter`. Publish
 Firestore access rules from this repository with
