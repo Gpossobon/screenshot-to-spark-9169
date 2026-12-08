@@ -8,7 +8,6 @@ import {
   findFirestoreRow,
   createFirestoreRow,
   getFirestoreRow,
-  isFirestoreAdmin,
   listFirestoreRows,
   updateFirestoreRow,
 } from "./firestore-data";
@@ -32,7 +31,7 @@ export const catalogQuery = (catalog: Catalog) =>
     queryFn: async () => {
       if (catalog === "alunos" || catalog === "turmas" || catalog === "professores") {
         const user = await requireCurrentUser();
-        if (!(await isFirestoreAdmin(user.id)))
+        if (!user.isAdmin)
           throw new Error("Somente administradores podem consultar este cadastro.");
       }
       if (catalog === "inscricoes") await requireCurrentUser();
@@ -52,7 +51,7 @@ export const recordQuery = (catalog: Catalog, id: string) =>
         if (
           user.id !== id &&
           field(row as Raw, "idGoogle", "uid") !== user.id &&
-          !(await isFirestoreAdmin(user.id))
+          !user.isAdmin
         )
           throw new Error("Acesso negado ao cadastro acadêmico.");
       }
@@ -107,7 +106,7 @@ export const startsByTeamQuery = (id: string) =>
 
 async function requireAdmin() {
   const user = await requireCurrentUser();
-  if (!(await isFirestoreAdmin(user.id)))
+  if (!user.isAdmin)
     throw new Error("Somente administradores podem realizar esta operação.");
   return user;
 }
@@ -117,7 +116,7 @@ async function requireTeamManager(id: string) {
   const team = await getFirestoreRow("equipes", id);
   if (!team) throw new Error("Equipe não encontrada.");
   const captain = teamCaptainId(team);
-  if (captain !== user.id && !(await isFirestoreAdmin(user.id)))
+  if (captain !== user.id && !user.isAdmin)
     throw new Error("Somente o capitão ou um administrador pode alterar esta equipe.");
   return team;
 }
@@ -191,7 +190,7 @@ export async function createRecord(catalog: Catalog, body: Raw) {
       (await findFirestoreRow("alunos", "uid", user.id));
     if (existing) throw new Error("O cadastro acadêmico já existe.");
     const id = field(body, "id", "uid", "idGoogle") || user.id;
-    if (id !== user.id && !(await isFirestoreAdmin(user.id)))
+    if (id !== user.id && !user.isAdmin)
       throw new Error("Acesso negado ao cadastro acadêmico.");
     const { id: _id, ...data } = body;
     await createFirestoreRow(catalog, data, id);
@@ -205,7 +204,7 @@ export async function updateRecord(catalog: Catalog, id: string, body: Raw) {
   const user = await requireCurrentUser();
   if (catalog === "equipes") await requireTeamManager(id);
   else if (catalog === "alunos") {
-    if (user.id !== id && !(await isFirestoreAdmin(user.id)))
+    if (user.id !== id && !user.isAdmin)
       throw new Error("Acesso negado ao cadastro acadêmico.");
   } else await requireAdmin();
   await updateFirestoreRow(catalog, id, body);
