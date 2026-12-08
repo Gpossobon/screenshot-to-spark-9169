@@ -1,10 +1,5 @@
-import {
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-  signOut,
-  type User,
-} from "firebase/auth";
-import { fbAuth } from "@/integrations/firebase/client";
+import { ApiError, apiJson, refreshCsrf } from "./mt-api";
+import { apiFetch, apiLogin, getApiToken, setApiToken } from "./api-client";
 
 export type AppUser = {
   id: string;
@@ -14,28 +9,29 @@ export type AppUser = {
 };
 export type AppSession = { user: AppUser };
 
-function toAppUser(user: User): AppUser {
-  return {
-    id: user.uid,
-    email: user.email ?? "",
-    emailVerified: user.emailVerified,
-    user_metadata: user.displayName ? { full_name: user.displayName } : {},
-  };
-}
-
-/** Wait for Firebase to restore its persisted browser session before checking identity. */
+/** Read the API session restored by the browser's HttpOnly session cookie. */
 export async function getCurrentUser(): Promise<AppUser | null> {
   if (typeof window === "undefined") return null;
-  const auth = fbAuth();
-  await auth.authStateReady();
-  if (!auth.currentUser) return null;
-  await auth.currentUser.reload();
-  await auth.currentUser?.getIdToken(true);
-  return auth.currentUser ? toAppUser(auth.currentUser) : null;
-}
-
-export function forgetCurrentUser() {
-  /* React Query caches are cleared by the caller. */
+  try {
+    const result = await apiJson<{
+      user: { uid: string; email: string | null; emailVerified: boolean };
+    }>("/auth/me");
+    if (!getApiToken() && !(await refreshCsrf())) {
+      throw new Error("Não foi possível renovar o token de segurança da sessão.");
+    }
+    return {
+      id: result.user.uid,
+      email: result.user.email ?? "",
+      emailVerified: result.user.emailVerified,
+      user_metadata: {},
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      setApiToken(null);
+      return null;
+    }
+    throw error;
+  }
 }
 
 export async function requireCurrentUser(): Promise<AppUser> {
@@ -45,19 +41,27 @@ export async function requireCurrentUser(): Promise<AppUser> {
 }
 
 export async function signIn(email: string, password: string) {
-  forgetCurrentUser();
-  await signInWithEmailAndPassword(fbAuth(), email, password);
+  await apiLogin(email, password);
+  if (!(await refreshCsrf())) {
+    throw new Error("Não foi possível iniciar a sessão com segurança. Tente novamente.");
+  }
 }
 
-export async function sendVerificationEmail() {
-  const user = fbAuth().currentUser;
-  if (!user) throw new Error("NOT_AUTHENTICATED");
-  await sendEmailVerification(user, {
-    url: `${window.location.origin}/verificar-email`,
+export async function sendVerificationEmail(email: string, password: string) {
+  await apiJson("/auth/verification-email", {
+    method: "POST",
+    body: { email, password },
   });
 }
 
 export async function signOutUser() {
-  await signOut(fbAuth());
-  forgetCurrentUser();
+  try {
+    if (!getApiToken() && !(await refreshCsrf())) {
+      throw new Error("Não foi possível renovar o token de segurança da sessão.");
+    }
+    const response = await apiFetch("/auth/logout", { method: "POST" });
+    if (!response.ok) throw new Error(`api-logout-${response.status}`);
+  } finally {
+    setApiToken(null);
+  }
 }

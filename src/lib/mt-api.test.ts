@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiJson } from "./mt-api";
-import { getApiToken, setApiToken } from "./api-client";
+import { API_BASE, getApiToken, setApiToken } from "./api-client";
 import { addMember, createRecord, updateRecord } from "./api-endpoints";
 import { mapAcademicProfile } from "./academic-profile-queries";
 import { belongsToTeam } from "./team-queries";
@@ -8,6 +8,7 @@ import { mapApiEvent, mapApiNews, mapApiStarts } from "./portal-content";
 const reply = (data: unknown, status = 200) => new Response(JSON.stringify({ data }), { status });
 afterEach(() => {
   vi.unstubAllGlobals();
+  setApiToken(null);
   window.localStorage.clear();
 });
 describe("README API contract", () => {
@@ -38,7 +39,7 @@ describe("README API contract", () => {
     await expect(apiJson("/alunos", { method: "POST", body: { nome: "Piloto" } })).resolves.toEqual(
       { id: "saved" },
     );
-    expect(mock.mock.calls[1]?.[0]).toBe("/api/mt/auth/csrf");
+    expect(mock.mock.calls[1]?.[0]).toBe(`${API_BASE}/auth/csrf`);
     const headers = new Headers((mock.mock.calls[2]?.[1] as RequestInit).headers);
     expect(headers.get("X-CSRF-Token")).toBe("fresh");
     expect(headers.has("Authorization")).toBe(false);

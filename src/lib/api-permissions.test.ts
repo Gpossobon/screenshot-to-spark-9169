@@ -8,7 +8,7 @@ import {
   catalogQuery,
 } from "./api-endpoints";
 import { isTeamCaptain } from "./api-permissions";
-import { setApiToken } from "./api-client";
+import { API_BASE, setApiToken } from "./api-client";
 const reply = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
 const team = { id: "t1", nome: "Equipe de teste", capitao: "captain", integrantes: ["member"] };
 function setup(uid: string) {
@@ -30,6 +30,7 @@ function setup(uid: string) {
 }
 afterEach(() => {
   vi.unstubAllGlobals();
+  setApiToken(null);
   window.localStorage.clear();
 });
 const writes = (m: ReturnType<typeof setup>) =>
@@ -49,7 +50,7 @@ describe("captain and administrator API permissions", () => {
     const m = setup("captain");
     await addMember("t1", "new-member");
     const write = writes(m)[0];
-    expect(write?.[0]).toBe("/api/mt/equipes/t1/integrantes");
+    expect(write?.[0]).toBe(`${API_BASE}/equipes/t1/integrantes`);
     const init = write?.[1] as RequestInit;
     expect(init.method).toBe("POST");
     expect(JSON.parse(String(init.body))).toEqual({ user_id: "new-member" });
@@ -58,7 +59,7 @@ describe("captain and administrator API permissions", () => {
   it("lets the captain replace an existing noncaptain participant", async () => {
     const m = setup("captain");
     await replaceMember("t1", "member", "new-member");
-    expect(writes(m)[0]?.[0]).toBe("/api/mt/equipes/t1/integrantes/member");
+    expect(writes(m)[0]?.[0]).toBe(`${API_BASE}/equipes/t1/integrantes/member`);
     expect((writes(m)[0]?.[1] as RequestInit).method).toBe("PUT");
   });
   it("does not replace the captain via the member endpoint", async () => {
@@ -75,7 +76,7 @@ describe("captain and administrator API permissions", () => {
     const m = setup("captain");
     await createRegistration("event1", "t1");
     const write = writes(m)[0];
-    expect(write?.[0]).toBe("/api/mt/inscricoes");
+    expect(write?.[0]).toBe(`${API_BASE}/inscricoes`);
     expect(JSON.parse(String((write?.[1] as RequestInit).body))).toEqual({
       event_id: "event1",
       team_id: "t1",
@@ -89,7 +90,7 @@ describe("captain and administrator API permissions", () => {
   it("allows the captain to edit only their own team", async () => {
     const m = setup("captain");
     await updateRecord("equipes", "t1", { nome: "Novo nome" });
-    expect(writes(m)[0]?.[0]).toBe("/api/mt/equipes/t1");
+    expect(writes(m)[0]?.[0]).toBe(`${API_BASE}/equipes/t1`);
   });
   it("blocks other users from editing the team", async () => {
     const m = setup("member");

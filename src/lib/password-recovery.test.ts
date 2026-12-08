@@ -1,23 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { requestPasswordChange, confirmPasswordChange } from "./password-recovery";
 import { apiJson } from "./mt-api";
+import { API_BASE, setApiToken } from "./api-client";
 afterEach(() => {
   vi.unstubAllGlobals();
+  setApiToken(null);
   window.localStorage.clear();
 });
 describe("pre-provisioned accounts", () => {
   it("changes an existing account password by email, without account registration", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ data: { message: "Solicitação recebida" } }), {
-          status: 200,
-        }),
-      );
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ data: { message: "Solicitação recebida" } }), {
+        status: 200,
+      }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     await requestPasswordChange("piloto@example.test");
     expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/mt/auth/password-reset");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${API_BASE}/auth/password-reset`);
     const options = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(options.method).toBe("POST");
     expect(JSON.parse(String(options.body))).toEqual({ email: "piloto@example.test" });
@@ -40,7 +40,7 @@ describe("pre-provisioned accounts", () => {
     vi.stubGlobal("fetch", mock);
     await confirmPasswordChange("test-code", "Senha123");
     const options = mock.mock.calls[0]?.[1] as RequestInit;
-    expect(mock.mock.calls[0]?.[0]).toBe("/api/mt/auth/password-reset/confirm");
+    expect(mock.mock.calls[0]?.[0]).toBe(`${API_BASE}/auth/password-reset/confirm`);
     expect(JSON.parse(String(options.body))).toEqual({
       oobCode: "test-code",
       newPassword: "Senha123",

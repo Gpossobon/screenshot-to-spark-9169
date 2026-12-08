@@ -51,11 +51,13 @@ export function validateFullName(value: string): string | null {
 }
 
 export function getLoginErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.name === "ApiError" && error.message) return error.message;
   return translateAuthError(error);
 }
 
 /** Translate auth service errors into clear Portuguese messages. */
 export function translateAuthError(error: unknown): string {
+  if (error instanceof Error && error.name === "ApiError" && error.message) return error.message;
   const message =
     error && typeof error === "object" && "message" in error
       ? String((error as { message: unknown }).message)

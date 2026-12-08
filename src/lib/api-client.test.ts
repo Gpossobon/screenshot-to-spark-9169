@@ -4,6 +4,7 @@ import { getCurrentUser, requireCurrentUser, signIn, signOutUser } from "./fireb
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  setApiToken(null);
   window.localStorage.clear();
 });
 
@@ -25,7 +26,7 @@ describe("API-only authentication", () => {
     expect(getApiToken()).toBe("test-csrf");
   });
 
-  it("validates admin login only through the endpoint token, without profile or admin-directory lookups", async () => {
+  it("logs in through the API and refreshes the CSRF token without Firebase lookups", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -44,7 +45,7 @@ describe("API-only authentication", () => {
     ]);
   });
 
-  it("preserves the session cookie when the CSRF refresh returns a separate cookie", async () => {
+  it("preserves the API session across relay responses", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -96,6 +97,37 @@ describe("API-only authentication", () => {
     setApiToken("test-csrf");
     expect(await getCurrentUser()).toBeNull();
     await expect(requireCurrentUser()).rejects.toThrow("NOT_AUTHENTICATED");
+  });
+
+  it("restores the API user and refreshes CSRF after a browser reload", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              user: { uid: "user-1", email: "pilot@example.test", emailVerified: true },
+              profile: null,
+            },
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { csrfToken: "fresh-csrf" } }), { status: 200 }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getCurrentUser()).resolves.toMatchObject({
+      id: "user-1",
+      email: "pilot@example.test",
+      emailVerified: true,
+    });
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      `${API_BASE}/auth/me`,
+      `${API_BASE}/auth/csrf`,
+    ]);
+    expect(getApiToken()).toBe("fresh-csrf");
   });
 
   it("clears local API credentials without Firebase on sign out", async () => {

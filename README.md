@@ -23,9 +23,24 @@ npm i
 npm run dev
 ```
 
+The front-end sends API requests through its same-origin `/api/mt` relay, which
+forwards them to the deployed API and preserves the session for the browser.
+
 ## Firebase
 
-The app uses Firebase Auth and Firestore in project `mousetrapraceuniritter`. Enable the Email/Password provider in Firebase Authentication and add the deployed app/preview host under Authorized domains. Set the password reset and verification email templates to use the app's action handler routes (`/reset-password` and `/verificar-email`). Publish Firestore access rules from this repository with `firebase deploy --only firestore:rules` after signing in to the Firebase CLI.
+Authentication uses the MouseTrap API. The browser sends the API session cookie
+through the same-origin relay; login, email verification, and password recovery
+are handled by the API.
+
+To confirm email addresses through the API, configure the Firebase Authentication
+email-verification template to use the front end's custom action handler at
+`/verificar-email`. The handler receives Firebase's `mode=verifyEmail` and
+`oobCode` parameters and submits the one-time code to the API. Without this
+custom action URL, Firebase's default handler processes the link itself.
+
+The app also uses Firestore in project `mousetrapraceuniritter`. Publish
+Firestore access rules from this repository with
+`firebase deploy --only firestore:rules` after signing in to the Firebase CLI.
 
 Firestore collections used by the app are `admins`, `alunos`, `equipes`, `evento`, `largadas`, `noticias`, `professor`, `turmas`, `captainRequests`, and `inscricoes`. Admin status is granted by creating `admins/{Firebase Auth UID}` in the Firebase console. Public pages read event, team, race, and news content; academic data is limited to its owner and admins.
 
