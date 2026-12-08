@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FormAlert } from "@/components/auth/FormAlert";
 import type { DataField } from "@/lib/api-catalog-config";
 import type { Raw } from "@/lib/mt-api";
@@ -47,6 +48,8 @@ export function RecordForm({
       const body: Raw = {};
       for (const f of fields) {
         const v = values[f.key];
+        if (f.required && (v === "" || v === undefined || v === null))
+          throw new Error(`Selecione ou preencha o campo "${f.label}".`);
         if (v === "" && !f.required) continue;
         if (f.type === "json") {
           let parsed: unknown;
@@ -86,6 +89,17 @@ export function RecordForm({
               checked={values[f.key] === true}
               onCheckedChange={(v) => setValues((s) => ({ ...s, [f.key]: v === true }))}
             />
+          ) : f.type === "select" ? (
+            <Select value={String(values[f.key] ?? "")} onValueChange={(v) => setValues((s) => ({ ...s, [f.key]: v }))}>
+              <SelectTrigger id={`record-${f.key}`}>
+                <SelectValue placeholder={`Selecione ${f.label.toLocaleLowerCase("pt-BR")}`} />
+              </SelectTrigger>
+              <SelectContent>
+                {(f.options ?? []).map((option) => (
+                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : f.type === "textarea" || f.type === "json" ? (
             <Textarea
               id={`record-${f.key}`}
