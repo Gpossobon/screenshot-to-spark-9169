@@ -11,13 +11,16 @@ export function InstitutionalFooter() {
             width={169}
             height={34}
             className="h-6 w-auto shrink-0 sm:h-7"
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
           />
           <span aria-hidden="true" className="h-6 w-px shrink-0 bg-border" />
-          <span className="text-sm font-semibold uppercase tracking-wide text-brand">Projeto acadêmico</span>
+          <span className="text-sm font-semibold uppercase tracking-wide text-brand">
+            Projeto acadêmico
+          </span>
         </div>
-        <p className="text-xs text-muted-foreground">
-          MouseTrap Car Race • 2026
-        </p>
+        <p className="text-xs text-muted-foreground">MouseTrap Car Race • 2026</p>
       </div>
     </footer>
   );

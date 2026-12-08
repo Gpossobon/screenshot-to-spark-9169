@@ -72,6 +72,9 @@ export function PortalHeader() {
           width={169}
           height={34}
           className="hidden h-4 w-auto opacity-80 xl:block"
+          onError={(event) => {
+            event.currentTarget.hidden = true;
+          }}
         />
 
         <nav aria-label="Principal" className="ml-auto hidden h-full items-stretch lg:flex">
@@ -113,6 +116,9 @@ export function PortalHeader() {
                 width={169}
                 height={34}
                 className="mx-4 mt-6 h-5 w-auto self-start opacity-80"
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
               />
             </SheetContent>
           </Sheet>
