@@ -2,7 +2,6 @@ import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 import { queryOptions } from "@tanstack/react-query";
 import { fbDb } from "@/integrations/firebase/client";
 import { requireCurrentUser } from "./firebase-auth";
-import { isFirestoreAdmin } from "./firestore-data";
 
 export type CaptainStatus = "pending" | "approved" | "rejected" | null;
 export const CAPTAIN_APPROVAL_UNAVAILABLE =
@@ -46,7 +45,7 @@ export const isAdminQueryOptions = (userId: string) =>
     queryFn: async () => {
       const user = await requireCurrentUser();
       if (user.id !== userId) return false;
-      return isFirestoreAdmin(userId);
+      return user.isAdmin;
     },
     retry: false,
   });
