@@ -22,6 +22,19 @@ export type Race = {
   scoringKnown?: boolean;
 };
 
+/** Returns the completed round with the highest numeric round ID. */
+export function latestCompletedRace(races: Race[]): Race | undefined {
+  return races
+    .filter((race) => race.status === "realizada")
+    .reduce<Race | undefined>((latest, race) => {
+      if (!latest) return race;
+      const currentRound = Number(/^rodada-(\d+)$/.exec(race.id)?.[1]);
+      const latestRound = Number(/^rodada-(\d+)$/.exec(latest.id)?.[1]);
+      if (!Number.isFinite(currentRound) || !Number.isFinite(latestRound)) return race;
+      return currentRound > latestRound ? race : latest;
+    }, undefined);
+}
+
 export type StandingRow = {
   teamSlug: string;
   position: number;

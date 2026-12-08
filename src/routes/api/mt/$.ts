@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-const UPSTREAM = "https://apimousetrap.enki.dev.br";
+export function getUpstreamOrigin(configuredOrigin = import.meta.env.VITE_MT_API_ORIGIN) {
+  return (configuredOrigin?.trim() || "https://apimousetrap.enki.dev.br").replace(/\/+$/, "");
+}
+
+const UPSTREAM = getUpstreamOrigin();
 
 /**
  * Same-origin relay to the MouseTrap API. The browser blocks the API's
@@ -22,7 +26,8 @@ export function createRelayHeaders(request: Request) {
 async function relay(request: Request, splat: string | undefined) {
   const url = new URL(request.url);
   const headers = createRelayHeaders(request);
-  const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
+  const body =
+    request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
   const init: RequestInit = { method: request.method, headers, redirect: "manual" };
   if (body !== undefined) init.body = body;
   const upstream = await fetch(`${UPSTREAM}/${splat ?? ""}${url.search}`, init);

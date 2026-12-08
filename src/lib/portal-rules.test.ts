@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildStandings, getCountdown, getEventStatus, type Race } from "./portal-rules";
+import {
+  buildStandings,
+  getCountdown,
+  getEventStatus,
+  latestCompletedRace,
+  type Race,
+} from "./portal-rules";
 
 const races: Race[] = [
   {
@@ -60,6 +66,20 @@ describe("buildStandings", () => {
   it("never highlights teams without points", () => {
     const rows = buildStandings(["a", "b"], []);
     expect(rows.every((r) => !r.podium && r.points === 0 && r.racesCompleted === 0)).toBe(true);
+  });
+});
+
+describe("latestCompletedRace", () => {
+  it("chooses the highest completed round and ignores future rounds", () => {
+    const roundTwo = { ...races[0]!, id: "rodada-2" };
+    const roundTen = { ...races[1]!, id: "rodada-10" };
+    const plannedRound = { ...races[2]!, id: "rodada-11" };
+
+    expect(latestCompletedRace([roundTen, plannedRound, roundTwo])?.id).toBe("rodada-10");
+  });
+
+  it("returns no latest round when none are completed", () => {
+    expect(latestCompletedRace([races[2]!])).toBeUndefined();
   });
 });
 

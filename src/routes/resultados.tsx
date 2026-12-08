@@ -6,6 +6,19 @@ import { ResultsBoard } from "@/components/portal/ResultsBoard";
 import { publicClassificationQueries } from "@/lib/portal-content";
 import { portalHead } from "@/lib/portal-head";
 
+const RESULTS_REFRESH_INTERVAL_MS = 2 * 60 * 1000;
+
+const resultsPageQueries = {
+  teams: () => ({
+    ...publicClassificationQueries.teams(),
+    refetchInterval: RESULTS_REFRESH_INTERVAL_MS,
+  }),
+  races: () => ({
+    ...publicClassificationQueries.races(),
+    refetchInterval: RESULTS_REFRESH_INTERVAL_MS,
+  }),
+};
+
 export const Route = createFileRoute("/resultados")({
   ssr: false,
   errorComponent: ApiPageError,
@@ -14,15 +27,15 @@ export const Route = createFileRoute("/resultados")({
     portalHead("Resultados", "Tempos, distâncias e pontos de cada prova da MouseTrap Car Race."),
   loader: ({ context: { queryClient } }) =>
     Promise.all([
-      queryClient.ensureQueryData(publicClassificationQueries.teams()),
-      queryClient.ensureQueryData(publicClassificationQueries.races()),
+      queryClient.ensureQueryData(resultsPageQueries.teams()),
+      queryClient.ensureQueryData(resultsPageQueries.races()),
     ]),
   component: ResultsPage,
 });
 
 function ResultsPage() {
-  const { data: teams } = useSuspenseQuery(publicClassificationQueries.teams());
-  const { data: races } = useSuspenseQuery(publicClassificationQueries.races());
+  const { data: teams } = useSuspenseQuery(resultsPageQueries.teams());
+  const { data: races, dataUpdatedAt } = useSuspenseQuery(resultsPageQueries.races());
 
   return (
     <PortalLayout>
@@ -34,7 +47,12 @@ function ResultsPage() {
           source={races.source}
           className="mb-8"
         />
-        <ResultsBoard races={races.items} teams={teams.items} adminEditing />
+        <ResultsBoard
+          races={races.items}
+          teams={teams.items}
+          adminEditing
+          refreshKey={dataUpdatedAt}
+        />
       </PortalSection>
     </PortalLayout>
   );
