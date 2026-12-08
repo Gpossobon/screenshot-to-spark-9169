@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { isAdminQueryOptions } from "@/lib/captain-requests";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import {
@@ -20,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOutUser } from "@/lib/firebase-auth";
+import { syncPublicTeamRoster } from "@/lib/team-public-roster";
 
 /** Header used only by the "Minha Equipe" page. */
 export function TeamHeader() {
@@ -28,6 +30,20 @@ export function TeamHeader() {
   const { session } = useAuthSession();
   const userId = session?.user.id ?? "";
   const { data: isAdmin } = useQuery({ ...isAdminQueryOptions(userId), enabled: !!userId });
+  useEffect(() => {
+    if (isAdmin) {
+      void syncPublicTeamRoster()
+        .then(() =>
+          Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["my-team"] }),
+            queryClient.invalidateQueries({ queryKey: ["portal"] }),
+            queryClient.invalidateQueries({ queryKey: ["portal-team-members"] }),
+            queryClient.invalidateQueries({ queryKey: ["api-team"] }),
+          ]),
+        )
+        .catch(() => undefined);
+    }
+  }, [isAdmin, queryClient]);
 
   async function handleSignOut() {
     await queryClient.cancelQueries();

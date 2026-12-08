@@ -5,11 +5,13 @@ import { InstitutionalFooter } from "@/components/auth/InstitutionalFooter";
 import { cn } from "@/lib/utils";
 import type { ContentSource } from "@/lib/portal-content";
 import { PortalHeader } from "./PortalHeader";
+import { PortalAdminActions } from "./PortalAdminActions";
 
 export function PortalLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <PortalHeader />
+      <PortalAdminActions />
       <main className="flex-1">{children}</main>
       <InstitutionalFooter />
     </div>

@@ -35,13 +35,25 @@ const publicMembersQuery = (id: string) =>
         );
       const values =
         team?.["integrantes"] ?? team?.["membros"] ?? team?.["members"] ?? team?.["memberIds"];
-      return Array.isArray(values)
-        ? values.map((value) =>
-            typeof value === "string"
-              ? { idGoogle: value, nome: value }
-              : (value as Record<string, unknown>),
-          )
-        : [];
+      const members = Array.isArray(values) ? [...values] : [];
+      const captain = team?.["capitao"] ?? team?.["captain"] ?? team?.["captainId"];
+      const captainId =
+        typeof captain === "string"
+          ? captain
+          : captain && typeof captain === "object"
+            ? String((captain as Record<string, unknown>)["idGoogle"] ?? (captain as Record<string, unknown>)["user_id"] ?? (captain as Record<string, unknown>)["uid"] ?? (captain as Record<string, unknown>)["id"] ?? "")
+            : "";
+      if (captain && !members.some((value) =>
+        (typeof value === "string" ? value : String((value as Record<string, unknown>)?.["idGoogle"] ?? (value as Record<string, unknown>)?.["user_id"] ?? (value as Record<string, unknown>)?.["uid"] ?? (value as Record<string, unknown>)?.["id"] ?? "")) === captainId,
+      )) members.unshift(captain);
+      return members.map((value) => {
+        const member = typeof value === "object" && value ? (value as Record<string, unknown>) : {};
+        return {
+          ...member,
+          ...(typeof value === "string" ? { idGoogle: value } : {}),
+          nome: String(member["nome"] ?? member["full_name"] ?? member["name"] ?? (typeof value === "string" && value.length < 16 ? value : "Integrante")),
+        };
+      });
     },
     retry: false,
   });
@@ -81,7 +93,7 @@ function TeamDetails() {
   const { data: starts } = useSuspenseQuery(publicStartsQuery(slug));
   const members = rawMembers.length
     ? rawMembers.map((m) =>
-        String(m["nome"] ?? m["full_name"] ?? m["user_id"] ?? m["idGoogle"] ?? m["id"] ?? ""),
+        String(m["nome"] ?? m["full_name"] ?? m["name"] ?? "Integrante"),
       )
     : team.members;
   const captain = captainNameFromMembers(team.captain, rawMembers);

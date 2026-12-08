@@ -280,12 +280,27 @@ const personName = (v: unknown) =>
     : v && typeof v === "object"
       ? str((v as RawTeam)["nome"] ?? (v as RawTeam)["name"])
       : "";
-const personId = (v: RawTeam) => str(v["idGoogle"] ?? v["user_id"] ?? v["id"]).trim();
+const personId = (v: RawTeam) =>
+  str(v["idGoogle"] ?? v["user_id"] ?? v["uid"] ?? v["id"]).trim();
+const looksLikeUid = (value: string) => /^[A-Za-z0-9_-]{16,}$/.test(value);
+
+function resolvePublicName(value: unknown, members?: RawTeam[]) {
+  if (typeof value === "string") {
+    const profile = members?.find((record) => personId(record) === value);
+    if (profile) return personName(profile).trim() || "Integrante";
+    return looksLikeUid(value) ? "Integrante" : value.trim();
+  }
+  return personName(value).trim() || "Integrante";
+}
 
 /** Resolves a stored captain UID through the team's member records. */
 export function captainNameFromMembers(captain: unknown, members: RawTeam[]): string {
-  if (captain && typeof captain === "object") return personName(captain).trim();
-  const id = str(captain).trim();
+  if (captain && typeof captain === "object") {
+    const name = personName(captain).trim();
+    if (name) return name;
+  }
+  const id =
+    captain && typeof captain === "object" ? personId(captain as RawTeam) : str(captain).trim();
   const member = members.find((row) => personId(row) === id);
   if (member) return personName(member).trim();
   return id.includes(" ") ? id : "";
@@ -302,9 +317,7 @@ export function mapApiTeam(raw: RawTeam, index: number, memberRecords?: RawTeam[
     fields["memberIds"]) as unknown;
   const members = Array.isArray(rawMembers)
     ? rawMembers
-        .map(personName)
-        .map((member) => member.trim())
-        .filter(Boolean)
+        .map((member) => resolvePublicName(member, memberRecords))
     : [];
   const tones: EmblemTone[] = ["brand", "ink", "steel"];
   return {
@@ -320,12 +333,10 @@ export function mapApiTeam(raw: RawTeam, index: number, memberRecords?: RawTeam[
         .toUpperCase(),
     tone: tones[index % tones.length] ?? "brand",
     logoUrl: validImage(str(fields["logoUrl"] ?? fields["logotipoUrl"] ?? fields["logo"])),
-    captain: memberRecords
-      ? captainNameFromMembers(
-          fields["capitao"] ?? fields["captain"] ?? fields["captainId"],
-          memberRecords,
-        )
-      : personName(fields["capitao"] ?? fields["captain"] ?? fields["captainId"]).trim(),
+    captain: captainNameFromMembers(
+      fields["capitao"] ?? fields["captain"] ?? fields["captainId"],
+      memberRecords ?? [],
+    ),
     members,
     course: str(fields["curso"] ?? fields["course"] ?? fields["ies"]),
   };

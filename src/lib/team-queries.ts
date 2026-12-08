@@ -54,7 +54,7 @@ export const myTeamQueryOptions = (userId: string) =>
       const captainId = teamCaptainId(team);
       const values = team["integrantes"] ?? team["membros"] ?? team["members"] ?? team["memberIds"];
       const memberRecords = new Map<string, Raw>();
-      const captainValue = team["capitao"] ?? team["captain"];
+      const captainValue = team["capitao"] ?? team["captain"] ?? team["captainId"];
       if (captainValue && typeof captainValue === "object") {
         const captainRecord = captainValue as Raw;
         memberRecords.set(teamCaptainId({ capitao: captainRecord }), captainRecord);
@@ -94,7 +94,7 @@ export const myTeamQueryOptions = (userId: string) =>
             full_name:
               field(memberRecords.get(id) ?? {}, "nome", "full_name", "name") ||
               field((profile ?? {}) as Raw, "nome", "full_name") ||
-              id,
+              (id === userId ? user.user_metadata.full_name || user.email : "Integrante"),
             ra: field(memberRecords.get(id) ?? {}, "ra") || field((profile ?? {}) as Raw, "ra"),
             role: id === captainId ? "captain" : "member",
             joined_at: "",
