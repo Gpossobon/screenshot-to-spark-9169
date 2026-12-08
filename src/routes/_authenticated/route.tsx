@@ -8,7 +8,6 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
     const user = await getCurrentUser();
     if (!user) throw redirect({ to: "/login", replace: true });
-    if (!user.emailVerified) throw redirect({ to: "/verificar-email", replace: true });
     return { user };
   },
   component: () => <Outlet />,
