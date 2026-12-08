@@ -2,7 +2,8 @@ import type { Catalog } from "./api-endpoints";
 export type DataField = {
   key: string;
   label: string;
-  type?: "text" | "number" | "checkbox" | "textarea" | "datetime-local" | "url" | "json";
+  type?: "text" | "number" | "checkbox" | "textarea" | "datetime-local" | "url" | "json" | "select";
+  options?: { value: string; label: string }[];
   required?: boolean;
   help?: string;
 };
@@ -62,7 +63,7 @@ export const recordFields: Partial<Record<Catalog, DataField[]>> = {
     { key: "validoAte", label: "Válida até", type: "datetime-local" },
   ],
   largadas: [
-    { key: "equipe", label: "Identificador da equipe", required: true },
+    { key: "equipe", label: "Equipe", required: true },
     { key: "rodada", label: "Rodada", type: "number", required: true },
     { key: "distancia", label: "Distância oficial (m)", type: "number" },
     { key: "dns", label: "Não largou (DNS)", type: "checkbox" },
