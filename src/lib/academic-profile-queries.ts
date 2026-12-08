@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { requireCurrentUser } from "./firebase-auth";
-import { findFirestoreRow, getFirestoreRow, isFirestoreAdmin } from "./firestore-data";
+import { findFirestoreRow, getFirestoreRow } from "./firestore-data";
 import type { AcademicProfileInput } from "./academic-profile";
 import type { Raw } from "./mt-api";
 
@@ -19,7 +19,7 @@ export const academicProfileQueryOptions = (userId: string) =>
     queryKey: academicProfileKey(userId),
     queryFn: async (): Promise<AcademicProfileRow | null> => {
       const user = await requireCurrentUser();
-      if (user.id !== userId && !(await isFirestoreAdmin(user.id)))
+      if (user.id !== userId && !user.isAdmin)
         throw new Error("NOT_AUTHORIZED");
       const data =
         (await getFirestoreRow("alunos", userId)) ??
